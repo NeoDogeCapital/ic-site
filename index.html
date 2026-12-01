@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 19:34 · 7b7cd2f</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 19:58 · c1e8384</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 19:34 · 7b7cd2f</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 19:58 · c1e8384</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -809,6 +809,9 @@ async function enter(){
     try{
       LIVE.mrisk = Object.fromEntries((await qAll("site_model_risk")).map(m => [m.model, m]));
     }catch(e){ LIVE.mrisk = {}; }
+    // Focused Compounders with the put spread policy on it: a BACKTEST in its own table (db/102), read apart
+    // from the model record above so the two are never one series. A failed read leaves the option greyed out.
+    try{ LIVE.overlayBt = (await q("site_model_overlay_backtest"))[0] || null; }catch(e){ LIVE.overlayBt = null; }
     // What applying the regime's multiplier would have cost and bought. Both proxies, because the
     // equity leg is the whole argument and the two baskets share only 8 of 25 names.
     try{
@@ -6733,7 +6736,7 @@ function ovSignalCard(row, P){
        ${kv("Book invested", ovPct(P.invested_share, 0))}${kv("Brake's setting when on", ovPct(pol.brake_exposure, 0) + " of the stock")}</div>
      ${ovTimeline(P.timeline)}
      <p class="note" style="margin-top:10px">The rule: the spreads are on only while the brake reads ${(pol.on_states || []).map(s => esc(String(s).toLowerCase())).join(" or ")}, and off otherwise.
-       The brake turns defensive the session the index crosses ${esc(th.defensive ?? "its line")} and leaves only after ${esc(th.calm_confirm ?? "several")} calm sessions in a row, so the signal switches on quickly and off slowly.
+       The brake reads defensive on every session the index is at or above ${esc(th.defensive ?? "its line")} and stops the first session it is below, so the signal can switch off and on again within days (the strip above shows each spell).
        The spread covers ${ovPct(pol.coverage, 0)} of the exposure left after the brake's own cut. The brake only proposes: the book is ${ovPct(P.invested_share, 0)} invested tonight, so if the stock has not been cut the spread covers less of the real exposure.
        Stored brake states begin ${esc(P.stored_from || "recently")}.</p>`);
 }
@@ -8354,8 +8357,8 @@ function periodStart(key, lastDate){
   return null;
 }
 // Compounds the daily series from the window start. Returns null when the window has no data yet.
-function periodStats(key){
-  const P = D.perf, dates = P.dates, dp = P.daily_p, db = P.daily_b;
+function periodStats(key, X){
+  const P = X || D.perf, dates = P.dates, dp = P.daily_p, db = P.daily_b;
   if(!dates || !dates.length) return null;
   const start = periodStart(key, dates[dates.length-1]);
   let i = start ? dates.findIndex(d => d >= start) : 0;
@@ -8371,7 +8374,7 @@ function periodStats(key){
     n++;
   }
   if(!n) return null;
-  return {key, from: dates[i], to: dates[dates.length-1], days: n,
+  return {key, i0: i, from: dates[i], to: dates[dates.length-1], days: n,
           port: p-1, spy: b-1, excess: (p-1)-(b-1), beat_days: n ? up/n : null,
           max_dd: Math.min(...dd, 0), x: [dates[i], ...dates.slice(i)], cum_p: cp, cum_b: cb};
 }
@@ -8380,27 +8383,96 @@ function periodStats(key){
 // EVERY chart on the tab; on a tab composed of several views that blanks the other sections.
 function disposeOnly(list){ list.forEach(c => { try{ c.dispose(); }catch(e){} const i = charts.indexOf(c); if(i >= 0) charts.splice(i, 1); }); list.length = 0; }
 let ovCharts = [];
+// WHICH PORTFOLIO THE GLANCE SHOWS (Niko, 2026-12-01: "the option to show just IC model, Balanced Compounders,
+// and Focused Compounders, and then ... one on FC with options overlay and add backtest if we had the put
+// spreads on that strategy since inception"). Integrity Compounders is the equity model and the default.
+// Balanced and Focused are the two client models (site_model_portfolios: the equity model with Defensive
+// Core, drifted). The fourth is a BACKTEST and is labelled one wherever it is drawn: Focused Compounders'
+// own record with the live put spread policy put on it, on modelled option prices
+// (site_model_overlay_backtest, written by scripts/model_overlay_backtest.py, never into the record).
+// Every series below is read; the page only compounds it over the window chosen.
+const OV_OVERLAY = "Focused + options overlay";
+const OV_MODELS = [["Integrity Compounders", "IC model"], ["Balanced Compounders", "Balanced"], ["Focused Compounders", "Focused"], [OV_OVERLAY, "Focused + options overlay"]];
+let ovModel = "Integrity Compounders";
+function ovSeries(model){
+  if(model === "Integrity Compounders") return {dates: D.perf.dates, daily_p: D.perf.daily_p, daily_b: D.perf.daily_b};
+  if(model === OV_OVERLAY){
+    const B = typeof LIVE !== "undefined" && LIVE.overlayBt && LIVE.overlayBt.payload;
+    if(!B || !B.variants) return null;
+    return {dates: B.dates, daily_p: B.variants.policy.ret, daily_b: B.spy.ret, base: B.variants.base.ret, bt: B};
+  }
+  const rows = (typeof LIVE !== "undefined" && LIVE.models || []).filter(r => r.model === model);
+  if(!rows.length) return null;
+  const spy = new Map((D.perf.dates || []).map((d, i) => [d, D.perf.daily_b[i]]));
+  return {dates: rows.map(r => r.as_of), daily_p: rows.map(r => +r.daily_return), daily_b: rows.map(r => spy.get(r.as_of) ?? null)};
+}
+function ovHoldsCard(model){
+  const rows = (LIVE.models || []).filter(r => r.model === model), r = rows[rows.length - 1];
+  const A = ((LIVE.mstats || {})[model] || {}).assumptions || {};
+  if(!r) return card("What it holds", "unavailable", gapBox("The model's weights did not load.", ""));
+  const eq = +r.equity_weight, dc = 1 - eq, dcd = A.defensive_core_drifted || {};
+  const bar = `<div style="display:flex;height:14px;border-radius:4px;overflow:hidden;margin:6px 0 10px"><i style="width:${(eq * 100).toFixed(1)}%;background:${C.accent}"></i><i style="flex:1;background:${C.muted};opacity:.55;margin-left:2px"></i></div>`;
+  const li = (k, v) => `<div class="li"><span>${k}</span><span class="mono">${v}</span></div>`;
+  return card("What it holds", `as of ${esc(r.as_of)} · set ${A.set_equity_pct != null ? (+A.set_equity_pct).toFixed(0) : "—"}% equity, never rebalanced`,
+    `${bar}<div class="list">${li("<b>Integrity Compounders</b> (the equity model)", pct(eq, 1, false))}${li("<b>Defensive Core</b>", pct(dc, 1, false))}
+      ${Object.entries(dcd).map(([k, v]) => li(`<span class="muted" style="padding-left:14px">${esc(k)}</span>`, `<span class="muted">${pct(v * dc, 1, false)}</span>`)).join("")}</div>
+     <p class="note" style="margin-top:10px">Weights are what the sleeves became: each compounded on its own from ${esc(A.anchor || "the first session")} with no rebalancing. The holdings further down are the equity model's, which is ${pct(eq, 0, false)} of this portfolio.</p>`);
+}
+function ovBacktestCard(B){
+  const V = B.variants, A = B.assumptions || {}, pol = A.policy || {}, u = (V.policy.usage || {}), ua = (V.always.usage || {});
+  const f = (v, d = 2) => v == null ? "—" : (+v).toFixed(d);
+  const row = (label, s, hot) => `<tr><td>${hot ? `<b>${label}</b>` : label}</td><td class="r">${f(s.total_return_pct)}%</td><td class="r">${f(s.vol_pct)}%</td><td class="r">${f(s.sharpe)}</td><td class="r">${f(s.max_drawdown_pct, 1)}%</td><td class="r">${f(s.worst_month_pct)}%</td></tr>`;
+  return card("The overlay on Focused Compounders", `a backtest · ${esc(B.from)} → ${esc(B.as_of)} · ${B.sessions} sessions`,
+    `<div class="table-wrap"><table class="tbl"><thead><tr><th>Since inception</th><th class="r">Total</th><th class="r">Volatility</th><th class="r">Sharpe</th><th class="r">Worst fall</th><th class="r">Worst month</th></tr></thead>
+       <tbody>${row("Focused as it ran", V.base.stats)}${row("+ put spreads when the brake is defensive", V.policy.stats, true)}${row("+ put spreads always on", V.always.stats)}${row("SPY", B.spy.stats)}</tbody></table></div>
+     <div class="list" style="margin-top:10px">
+       <div class="li"><span>Sessions the policy had spreads on</span><span class="mono">${B.days_on} of ${B.sessions}, in ${B.spells_on} spells</span></div>
+       <div class="li"><span>Option trades · trading cost</span><span class="mono">${u.trades ?? "—"} · ${pct(u.trading_cost, 2, false)} of the portfolio</span></div>
+       <div class="li"><span>Always on: trades · trading cost</span><span class="mono">${ua.trades ?? "—"} · ${pct(ua.trading_cost, 2, false)}</span></div>
+       <div class="li"><span>Covered</span><span class="mono">${pct(pol.coverage, 0, false)} of exposure at the brake's ${pct(pol.brake_exposure, 0, false)} setting</span></div></div>
+     <p class="note" style="margin-top:10px"><b>A backtest, not a record.</b> Focused Compounders' own daily returns with the live policy's ${pct(pol.long_put, 0, false)} / ${pct(pol.short_put, 0, false)} put spreads on the S&P 500 added.
+       The option prices are a model's (each day's volatility index through ${esc((A.vol_model || {}).how || "a fitted skew")}), not what the spreads traded at. The portfolio was never cut to the brake's setting, so the spread covers about ${pct(A.real_coverage, 0, false)} of its real exposure.
+       The brake's reading is acted on a session late. Fractional contracts, ${pct(A.cost, 0, false)} of each leg's price paid on every trade.</p>`);
+}
 function overview(el){
-  const m = D.perf.metrics, H = D.holdings;
+  const H = D.holdings;
   const last = arr => arr.filter(v=>v!=null).slice(-1)[0];
-  const S = periodStats(ovPeriod) || periodStats("all");
+  let X = ovSeries(ovModel);
+  const missing = !X && ovModel !== "Integrity Compounders" ? ovModel : null;
+  if(!X){ ovModel = "Integrity Compounders"; X = ovSeries(ovModel); }
+  const isIC = ovModel === "Integrity Compounders", isBT = ovModel === OV_OVERLAY, B = X.bt;
+  const S = periodStats(ovPeriod, X) || periodStats("all", X);
   const pl = PERIODS.find(([k]) => k === S.key)[1];
+  // Sharpe, alpha and beta are since-inception figures: the equity model's from its own metrics, a client model's
+  // from the model engine's statistics, the backtest's from the backtest's own
+  const st = isIC ? null : isBT ? B.variants.policy.stats : ((LIVE.mstats || {})[ovModel] || {}).stats || {};
+  const m = isIC ? D.perf.metrics : {sharpe: st.sharpe, alpha: st.alpha_ann_pct == null ? null : st.alpha_ann_pct / 100, beta: st.beta_vs_spy, n: st.sessions};
   const toggle = `<span class="seg" id="ovSeg">${PERIODS.map(([k,l]) =>
-      `<button data-p="${k}" class="${k===S.key?"on":""}" ${periodStats(k)?"":"disabled"}>${l}</button>`).join("")}</span>`;
+      `<button data-p="${k}" class="${k===S.key?"on":""}" ${periodStats(k, X)?"":"disabled"}>${l}</button>`).join("")}</span>`;
+  const which = `<span class="seg" id="ovModelSeg" role="tablist" aria-label="Portfolio shown">${OV_MODELS.map(([k, l]) =>
+      `<button data-m="${esc(k)}" class="${k===ovModel?"on":""}" ${ovSeries(k)?"":"disabled"} title="${k === OV_OVERLAY ? "a backtest on modelled option prices" : esc(k)}">${esc(l)}</button>`).join("")}</span>`;
+  // the same window on Focused Compounders as it ran, for the backtest's own comparison
+  let baseRet = null, cumBase = null;
+  if(isBT){ let v = 1; cumBase = [0]; for(let j = S.i0; j < X.dates.length; j++){ v *= 1 + (X.base[j] || 0); cumBase.push(v - 1); } baseRet = v - 1; }
+  const name = isIC ? "Integrity Compounders" : isBT ? "Focused + put spreads (backtest)" : ovModel;
   const _n0 = charts.length;
-  el.innerHTML = sectionHead("The book at a glance", `<span class="muted">${plural(H.length,"holding")} · book ${usd(D.book_value)}</span>${toggle}`) +
+  el.innerHTML = sectionHead("The book at a glance", `<span class="muted">${isIC ? `${plural(H.length,"holding")} · book ${usd(D.book_value)}` : esc(isBT ? "Focused Compounders with the put spread policy · a backtest" : ovModel + " · a client model")}</span>${which}${toggle}`) +
+  (missing ? gapBox(`${esc(missing)} could not be shown.`, "Its series did not load, so the equity model is shown instead.") : "") +
+  (isBT ? `<div class="note" style="margin-bottom:12px"><b>This is a backtest, not a record.</b> Focused Compounders' real daily returns since ${esc(B.from)}, with the Options tab's put spread policy added on modelled option prices. The policy had spreads on for ${B.days_on} of ${B.sessions} sessions.</div>` : "") +
   `<div class="kpis">
     ${kpi(`${pl} return`, pct(S.port), `SPY ${pct(S.spy)}`, cls(S.port))}
     ${kpi(`${pl} vs SPY`, pct(S.excess), `${S.from} → ${S.to}`, cls(S.excess))}
-    ${kpi("Days ahead of SPY", pct(S.beat_days,0,false), `of ${plural(S.days,"trading day")}`)}
+    ${isBT ? kpi(`${pl} vs Focused as it ran`, pct(S.port - baseRet), `Focused ${pct(baseRet)} without the spreads`, cls(S.port - baseRet))
+           : kpi("Days ahead of SPY", pct(S.beat_days,0,false), `of ${plural(S.days,"trading day")}`)}
     ${kpi(`${pl} worst drawdown`, pct(S.max_dd), "peak to trough in window", "neg")}
-    ${kpi("Sharpe", num(m.sharpe), ["since inception", rangeNote(m.sharpe, m.n || (D.perf.dates||[]).length), `Sortino ${num(m.sortino)}`].filter(Boolean).join(" · "))}
+    ${kpi("Sharpe", num(m.sharpe), isIC ? ["since inception", rangeNote(m.sharpe, m.n || (D.perf.dates||[]).length), `Sortino ${num(m.sortino)}`].filter(Boolean).join(" · ") : ["since inception", rangeNote(m.sharpe, m.n)].filter(Boolean).join(" · "))}
     ${kpi("Alpha (ann.)", pct(m.alpha), `since inception · beta ${num(m.beta)}`, cls(m.alpha))}
   </div>
-  <div class="grid g-2-1">
-    ${card("Growth of the portfolio vs SPY", S.key==="all" ? `since ${D.inception}` : `${pl} · ${S.from} → ${S.to}`, `<div class="chart tall" id="ovCum"></div>`)}
-    ${card("Quad mix", "by weight of invested capital", `<div class="chart tall" id="ovQuad"></div>`)}
+  <div class="grid ${isBT ? "g2" : "g-2-1"}">
+    ${card(`Growth of ${esc(name)} vs SPY`, S.key==="all" ? `since ${isIC ? D.inception : S.from}` : `${pl} · ${S.from} → ${S.to}`, `<div class="chart tall" id="ovCum"></div>`)}
+    ${isIC ? card("Quad mix", "by weight of invested capital", `<div class="chart tall" id="ovQuad"></div>`) : isBT ? ovBacktestCard(B) : ovHoldsCard(ovModel)}
   </div>
+  ${isIC ? "" : `<p class="muted" style="margin:14px 0 0">The holdings below are Integrity Compounders, the equity model inside this portfolio.</p>`}
   <div class="grid g2" style="margin-top:16px">
     ${card("Allocation", "weight by sector → holding · colour = P&L", `<div class="chart tall" id="ovTree"></div>`)}
     ${card("Position P&L", "unrealized vs average cost", `<div class="chart tall" id="ovPL"></div>`)}
@@ -8409,19 +8481,23 @@ function overview(el){
     ${card("Earnings ahead", "next reports for holdings", `<div class="list" id="ovER"></div>`)}
   </div>`;
 
-  const x0 = S.key === "all" ? [D.inception, ...D.perf.dates] : S.x;
+  const x0 = S.key === "all" && isIC ? [D.inception, ...D.perf.dates] : S.x;
   mk(document.getElementById("ovCum"), {
     legend:{top:0,right:0,textStyle:{color:C.muted},icon:"roundRect",itemWidth:12,itemHeight:3},
     xAxis:axX({type:"category",data:x0,boundaryGap:false,axisLabel:{color:C.dim,fontSize:11,formatter:v=>v.slice(2,7)}}),
     yAxis:axY({type:"value",axisLabel:Object.assign({color:C.dim,fontSize:11},pctAxis())}),
     tooltip:{trigger:"axis",valueFormatter:v=>pct(v)},
-    series:[{name:"Integrity Compounders",type:"line",symbol:"none",data:S.cum_p,lineStyle:{width:2.2,color:C.accent},
+    series:[{name:name,type:"line",symbol:"none",data:S.cum_p,lineStyle:{width:2.2,color:C.accent},
              areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:"rgba(106,166,248,.28)"},{offset:1,color:"rgba(106,166,248,0)"}])}},
+            ...(isBT ? [{name:"Focused as it ran",type:"line",symbol:"none",data:cumBase,lineStyle:{width:1.6,color:C.gold}}] : []),
             {name:"SPY",type:"line",symbol:"none",data:S.cum_b,lineStyle:{width:1.4,color:C.muted,type:"dashed"}}]
   });
   const seg = document.getElementById("ovSeg");
   if(seg) seg.querySelectorAll("button").forEach(b => b.onclick = () => {
     if(b.disabled) return; ovPeriod = b.dataset.p; disposeOnly(ovCharts); overview(el); });
+  const mseg = document.getElementById("ovModelSeg");
+  if(mseg) mseg.querySelectorAll("button").forEach(b => b.onclick = () => {
+    if(b.disabled) return; ovModel = b.dataset.m; disposeOnly(ovCharts); overview(el); });
   // Two different absences used to share one "N/A" slice: an index fund, for which a quad does not
   // apply, and stocks whose quad could not be computed. They are different facts (2026-11-18).
   const QN = {Q1:"Q1 · Full compounders", Q2:"Q2 · Margin compression", Q3:"Q3 · Full deterioration", Q4:"Q4 · Reset"};
@@ -8429,7 +8505,7 @@ function overview(el){
     const q = h.quad ? (QN[h.quad] || h.quad) : (h.sector === "Index / ETF" ? "Index fund · n/a" : "No quad · not computed");
     qc[q] = (qc[q]||0) + (h.weight||0); });
   const qcol = k => C.q[k.slice(0, 2)] || (k.startsWith("Index") ? "#3a4456" : C.dim);
-  mk(document.getElementById("ovQuad"), {
+  if(isIC) mk(document.getElementById("ovQuad"), {
     tooltip:{trigger:"item",valueFormatter:v=>pct(v,1,false)},
     legend:{bottom:0,textStyle:{color:C.muted},icon:"circle",itemWidth:8},
     series:[{type:"pie",radius:["55%","78%"],center:["50%","45%"],padAngle:2,itemStyle:{borderRadius:6},
