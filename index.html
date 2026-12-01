@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 16:00 · 768f4d7</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 16:14 · c63e6de</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 16:00 · 768f4d7</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 16:14 · c63e6de</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6745,7 +6745,7 @@ function ovSpreadCard(P){
      <td class="r">${ovPct(l.vol)}</td><td class="r">${usd(l.price, 2)}</td><td class="r">${l.open_interest == null ? "—" : Number(l.open_interest).toLocaleString()}</td><td class="r">${l.last_trade == null ? "—" : usd(l.last_trade, 2)}</td></tr>`;
   const kv = (k, v) => `<div class="kv"><span class="muted">${k}</span><b>${v}</b></div>`;
   const others = keys.filter(k => k !== name).map(k => { const y = I[k], M = y.legs || [];
-    return `<tr><td><b>${esc(k)}</b> <span class="muted">${esc(y.family)}</span></td><td>${esc(y.expiry)}</td><td class="r">${M[0] ? usd(M[0].strike) : "—"} / ${M[1] ? usd(M[1].strike) : "—"}</td>
+    return `<tr><td><b>${esc(k)}</b> <span class="muted">${esc(y.family)}</span></td><td${y.expiry_note ? ` title="${esc(y.expiry_note)}"` : ""}>${esc(y.expiry)}${y.expiry_note ? " *" : ""}</td><td class="r">${M[0] ? usd(M[0].strike) : "—"} / ${M[1] ? usd(M[1].strike) : "—"}</td>
       <td class="r">${y.too_big ? "under one" : y.contracts}</td><td class="r">${y.too_big ? "—" : usd(y.premium)}</td><td class="r">${y.too_big ? "—" : ovPct(y.premium_nav, 2)}</td>
       <td class="r">${y.too_big ? "—" : ovPct(y.carry, 2)}</td><td class="r">${y.too_big ? "—" : usd(y.max_payoff)}</td></tr>`; }).join("");
   const unread = Object.entries(P.unread || {}).map(([k, why]) => `<li><b>${esc(k)}</b>: ${esc(why)}</li>`).join("");
@@ -6757,6 +6757,7 @@ function ovSpreadCard(P){
        <tbody>${L.map(leg).join("")}</tbody></table></div>
      ${others ? `<h4 style="margin-top:16px">The same spread on the other index instruments</h4>
        <div class="table-wrap"><table class="tbl"><thead><tr><th>Instrument</th><th>Expiry</th><th class="r">Long / short strike</th><th class="r">Contracts</th><th class="r">Premium</th><th class="r">Of the book</th><th class="r">A year if kept on</th><th class="r">Most it can pay</th></tr></thead><tbody>${others}</tbody></table></div>` : ""}
+     ${keys.some(k => I[k].expiry_note) ? `<p class="note" style="margin-top:6px">* The expiry nearest 150 days has too little open at these strikes on that instrument, so the next one with enough is used.</p>` : ""}
      ${unread ? `<ul class="list" style="margin-top:8px">${unread}</ul>` : ""}
      <p class="note" style="margin-top:10px">Each leg is the listed contract nearest its target (5% and 25% below the last close) with enough contracts open, priced at that contract's own implied volatility.
        It is not a bid or an ask: the data carries no quotes, so a real fill will differ. The "last trade" column is the contract's last print of the day, which can be hours old.</p>`);
