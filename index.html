@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 14:00 · fabf692</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 15:56 · 768f4d7</div>
   </div>
 </section>
 
@@ -590,6 +590,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <span class="navgrp">Context</span>
       <a href="#market" data-v="market">Market</a>
       <a href="#risk" data-v="risk">Risk</a>
+      <a href="#options" data-v="options">Options</a>
       <a href="#evidence" data-v="evidence">Evidence</a>
       <a href="#reference" data-v="reference">Reference</a>
     </nav>
@@ -604,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 14:00 · fabf692</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 15:56 · 768f4d7</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6698,6 +6699,136 @@ async function theses(el){
   el.querySelectorAll("[data-tw]").forEach(b => b.onclick = () => { thesisSel = b.dataset.tw; theses(el); });
 }
 
+/* ═══ OPTIONS OVERLAY — on or off with the brake, the exact spread, what it costs (2026-12-01) ═══
+// Niko: "add a tab to the model that shows options pricing and identify exact strike's and put spread's
+// we'd use ... I want the MFI to integrate with this to tell us when we should have the these put spreads
+// on and shouldn't. I also want to see pricing in terms of affordability ... hand in hand with the regime".
+// One view, site_overlay_signal: the newest row scripts/overlay_signal.py wrote. The page computes
+// nothing about the policy: on or off, the contracts, the cost and its place in history all arrive
+// in the row. A failed read says so; an instrument with no spread says why.
+// It proposes. Nothing on this page is an order, and no price here is a bid or an ask. */
+const OV_STATE_TONE = {ACCELERATE: "ok", RECOVERY: "", DETERIORATING: "warn", DEFENSIVE: "bad"};
+const ovPct = (v, d = 1) => v == null || isNaN(v) ? "—" : (v * 100).toFixed(d) + "%";
+const ovSigned = (v, d = 1) => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(d) + "%";
+
+function ovTimeline(T){
+  // one cell a session over the stored history: filled when the policy had the spreads on
+  if(!T || !T.length) return "";
+  const cells = T.map(t => `<i title="${esc(t[0])} · ${esc(String(t[1]).toLowerCase())}${t[2] != null ? " · index " + t[2] : ""}" style="flex:1;height:14px;background:${t[3] ? C.red : "rgba(255,255,255,.07)"}"></i>`).join("");
+  return `<div style="display:flex;gap:1px;margin:10px 0 4px">${cells}</div>
+    <div class="muted" style="display:flex;justify-content:space-between;font-size:var(--fs-xs)"><span>${esc(T[0][0])}</span><span>filled = spreads on</span><span>${esc(T[T.length - 1][0])}</span></div>`;
+}
+
+function ovSignalCard(row, P){
+  const on = row.signal === "ON", th = P.thresholds || {}, mfi = row.mfi == null ? null : +row.mfi;
+  const gap = mfi == null || th.defensive == null ? null : mfi - th.defensive;
+  const pol = P.policy || {};
+  const kv = (k, v) => `<div class="kv"><span class="muted">${k}</span><b>${v}</b></div>`;
+  return card("Should the put spreads be on?", `the fragility index decides · session of ${esc(row.as_of)}`,
+    `<p style="font-size:var(--fs-xl);margin:2px 0 10px"><b>${on ? "On" : "Off"}</b>${row.since ? ` <span class="muted" style="font-size:var(--fs-base)">since ${esc(row.since)}</span>` : ""}</p>
+     <div class="kvs">${kv("Brake state", badge("brake", row.state))}${kv("Fragility index", mfi == null ? "—" : mfi.toFixed(1))}
+       ${kv("Defensive from", th.defensive ?? "—")}${kv("Distance to the line", gap == null ? "—" : (gap >= 0 ? "+" : "−") + Math.abs(gap).toFixed(1) + " pts")}
+       ${kv("Book invested", ovPct(P.invested_share, 0))}${kv("Brake's setting when on", ovPct(pol.brake_exposure, 0) + " of the stock")}</div>
+     ${ovTimeline(P.timeline)}
+     <p class="note" style="margin-top:10px">The rule: the spreads are on only while the brake reads ${(pol.on_states || []).map(s => esc(String(s).toLowerCase())).join(" or ")}, and off otherwise.
+       The brake turns defensive the session the index crosses ${esc(th.defensive ?? "its line")} and leaves only after ${esc(th.calm_confirm ?? "several")} calm sessions in a row, so the signal switches on quickly and off slowly.
+       The spread covers ${ovPct(pol.coverage, 0)} of the exposure left after the brake's own cut. The brake only proposes: the book is ${ovPct(P.invested_share, 0)} invested tonight, so if the stock has not been cut the spread covers less of the real exposure.
+       Stored brake states begin ${esc(P.stored_from || "recently")}.</p>`);
+}
+
+function ovSpreadCard(P){
+  const I = P.instruments || {}, prim = (P.policy || {}).primary;
+  const keys = Object.keys(I).sort((a, b) => (a !== prim) - (b !== prim) || a.localeCompare(b));
+  if(!keys.length) return card("The spread we would use", "no instrument could be priced", gapBox("No option chain was read for this session.", (P.problems || []).join("; ") || "The nightly job stored the signal without pricing."));
+  const x = I[prim] || I[keys[0]], L = x.legs || [], name = I[prim] ? prim : keys[0];
+  const leg = l => `<tr><td>${l.action === "buy" ? "Long" : "Short"} put</td><td class="mono">${esc(l.contract || "")}</td><td class="r">${usd(l.strike)}</td><td class="r">${ovPct(l.below)} below</td>
+     <td class="r">${ovPct(l.vol)}</td><td class="r">${usd(l.price, 2)}</td><td class="r">${l.open_interest == null ? "—" : Number(l.open_interest).toLocaleString()}</td><td class="r">${l.last_trade == null ? "—" : usd(l.last_trade, 2)}</td></tr>`;
+  const kv = (k, v) => `<div class="kv"><span class="muted">${k}</span><b>${v}</b></div>`;
+  const others = keys.filter(k => k !== name).map(k => { const y = I[k], M = y.legs || [];
+    return `<tr><td><b>${esc(k)}</b> <span class="muted">${esc(y.family)}</span></td><td>${esc(y.expiry)}</td><td class="r">${M[0] ? usd(M[0].strike) : "—"} / ${M[1] ? usd(M[1].strike) : "—"}</td>
+      <td class="r">${y.too_big ? "under one" : y.contracts}</td><td class="r">${y.too_big ? "—" : usd(y.premium)}</td><td class="r">${y.too_big ? "—" : ovPct(y.premium_nav, 2)}</td>
+      <td class="r">${y.too_big ? "—" : ovPct(y.carry, 2)}</td><td class="r">${y.too_big ? "—" : usd(y.max_payoff)}</td></tr>`; }).join("");
+  const unread = Object.entries(P.unread || {}).map(([k, why]) => `<li><b>${esc(k)}</b>: ${esc(why)}</li>`).join("");
+  return card("The spread we would use", `${esc(name)} at ${usd(x.level, 2)} · expiring ${esc(x.expiry)} (${x.dte} days) · the instrument the policy was backtested on`,
+    `<div class="kvs">${kv("Contracts", x.contracts)}${kv("Notional", usd(x.notional))}${kv("Premium", usd(x.premium))}${kv("Share of the book", ovPct(x.premium_nav, 2))}
+       ${kv("Most it can pay", usd(x.max_payoff))}${kv("Payoff for each $1 of premium", x.payoff_multiple == null ? "—" : x.payoff_multiple.toFixed(1) + "×")}
+       ${kv("Breaks even at a fall of", ovPct(x.breakeven_fall))}${kv("Cost a year if kept on", ovPct(x.carry, 2))}</div>
+     <div class="table-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>Leg</th><th>Contract</th><th class="r">Strike</th><th class="r">From the close</th><th class="r">Implied volatility</th><th class="r">Priced at</th><th class="r">Open interest</th><th class="r">Last trade</th></tr></thead>
+       <tbody>${L.map(leg).join("")}</tbody></table></div>
+     ${others ? `<h4 style="margin-top:16px">The same spread on the other index instruments</h4>
+       <div class="table-wrap"><table class="tbl"><thead><tr><th>Instrument</th><th>Expiry</th><th class="r">Long / short strike</th><th class="r">Contracts</th><th class="r">Premium</th><th class="r">Of the book</th><th class="r">A year if kept on</th><th class="r">Most it can pay</th></tr></thead><tbody>${others}</tbody></table></div>` : ""}
+     ${unread ? `<ul class="list" style="margin-top:8px">${unread}</ul>` : ""}
+     <p class="note" style="margin-top:10px">Each leg is the listed contract nearest its target (5% and 25% below the last close) with enough contracts open, priced at that contract's own implied volatility.
+       It is not a bid or an ask: the data carries no quotes, so a real fill will differ. The "last trade" column is the contract's last print of the day, which can be hours old.</p>`);
+}
+
+function ovAffordCard(P){
+  const a = P.affordability;
+  if(!a) return card("How costly is protection tonight?", "not measured", gapBox("The cost history could not be built for this session.", ""));
+  const H = a.history || [], vals = H.map(h => h[1]), lo = Math.min(...vals), hi = Math.max(...vals);
+  const W = 640, Ht = 120, x = i => 4 + (W - 8) * i / Math.max(1, H.length - 1), y = v => 8 + (Ht - 20) * (1 - (v - lo) / ((hi - lo) || 1));
+  const path = H.map((h, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(h[1]).toFixed(1)}`).join(" ");
+  const tone = a.word === "cheap" ? "ok" : a.word === "dear" ? "bad" : "";
+  const kv = (k, v) => `<div class="kv"><span class="muted">${k}</span><b>${v}</b></div>`;
+  const x0 = (P.instruments || {})[(P.policy || {}).primary];
+  return card("How costly is protection tonight?", `the policy's spread against its own modelled history · ${a.sessions ? Number(a.sessions).toLocaleString() : "—"} sessions since ${esc(a.from || "")}`,
+    `<p style="font-size:var(--fs-xl);margin:2px 0 10px">${word(`<b>${esc(a.word ? a.word[0].toUpperCase() + a.word.slice(1) : "Not placed")}</b>`, tone)}
+       <span class="muted" style="font-size:var(--fs-base)">${a.percentile == null ? "" : `· ${a.percentile.toFixed(0)}th percentile of its history`}</span></p>
+     <div class="kvs">${kv("Cost tonight, of notional", ovPct(a.cost_rate, 2))}${kv("Its median", ovPct(a.median, 2))}${kv("Its range", ovPct(a.low, 2) + " to " + ovPct(a.high, 2))}
+       ${kv("VIX", a.vix == null ? "—" : (+a.vix).toFixed(1))}${kv("VIX, percentile", a.vix_percentile == null ? "—" : a.vix_percentile.toFixed(0) + "th")}
+       ${kv("On the listed contracts", x0 ? ovPct(x0.premium_rate, 2) + " of notional" : "—")}${kv("Yearly cost if kept on", x0 ? ovPct(x0.carry, 2) + " of the book" : "—")}${kv("Yearly budget", ovPct(a.budget, 2) + " of the book")}</div>
+     <svg viewBox="0 0 ${W} ${Ht}" width="100%" style="margin-top:12px" role="img" aria-label="The spread's modelled cost over time">
+       <line x1="4" x2="${W - 4}" y1="${y(a.median).toFixed(1)}" y2="${y(a.median).toFixed(1)}" stroke="${C.line}" stroke-dasharray="4 4"/>
+       <path d="${path}" fill="none" stroke="${C.accent}" stroke-width="1.6"/>
+       <circle cx="${x(H.length - 1).toFixed(1)}" cy="${y(a.cost_rate).toFixed(1)}" r="4" fill="${C.accent}"/>
+       <text x="4" y="${Ht - 2}" fill="${C.muted}" font-size="11">${esc(H[0] ? H[0][0].slice(0, 4) : "")}</text><text x="${W - 4}" y="${Ht - 2}" text-anchor="end" fill="${C.muted}" font-size="11">tonight</text></svg>
+     <p class="note" style="margin-top:8px">Cheap, typical and dear are the bottom, middle and top third of the spread's cost over the period. The spreads are held on a minority of days, so the yearly figure is what it would cost if they were never taken off.
+       This history is MODELLED: each session's VIX levels passed through ${esc(a.how || "a fitted skew")}. It is not what the spread traded at, and the real skew changes shape from day to day.</p>`);
+}
+
+function ovScenarioCard(P){
+  const x = (P.instruments || {})[(P.policy || {}).primary] || Object.values(P.instruments || {})[0];
+  if(!x || !x.scenarios) return "";
+  const S = x.scenarios;
+  const row = (label, f) => `<tr><td>${label}</td>${S.map(s => `<td class="r">${f(s)}</td>`).join("")}</tr>`;
+  return card("What it would do at expiry", "the book at the brake's setting, with and without the spread",
+    `<div class="table-wrap"><table class="tbl"><thead><tr><th>If the S&amp;P 500 moves</th>${S.map(s => `<th class="r">${ovSigned(s.market, 0)}</th>`).join("")}</tr></thead>
+       <tbody>${row("Braked book alone", s => ovSigned(s.without))}${row("With the spread", s => `<b>${ovSigned(s.with)}</b>`)}${row("Difference", s => ovSigned(s.with - s.without))}</tbody></table></div>
+     <p class="note" style="margin-top:8px">At expiry, on the index. Between now and then the spread's value moves with the market and with volatility, which is not shown. The book is not the index: stock-specific losses are outside the hedge.
+       In a 17-year test on modelled option prices this policy returned 17.9% a year with a worst fall of 22.2%, against 18.5% and 24.0% for the brake alone; the gain disappeared when the options were priced a fifth dearer with double the trading cost.</p>`);
+}
+
+function optionsNote(row, anchor){
+  if(!row || !row.payload) return "";
+  const b = row.payload, earlier = anchor && row.as_of !== anchor;
+  const para = (h, t) => t ? `<div><h4>${h}</h4><p>${esc(t)}</p></div>` : "";
+  return `<div class="card brief" id="memoOpt" style="scroll-margin-top:96px">
+    <div class="bhead"><div><div class="caps">Options note · AI options agent · ${esc(row.as_of)} ${typeof writtenAt === "function" ? writtenAt(row) : ""}</div>
+      <h3>${esc(b.headline || "")}</h3></div></div>
+    ${earlier ? `<div class="note" style="margin-bottom:10px">This is the ${esc(row.as_of)} session's note. The one for ${esc(anchor)} is written after the close.</div>` : ""}
+    <div class="bgrid">${para("What protection costs", b.pricing)}${para("The signal and the spread", b.signal)}${para("How the structures compare", b.structures)}</div>
+    ${b.watch_next ? `<p class="blede" style="margin-top:10px"><b>Watching.</b> ${esc(b.watch_next)}</p>` : ""}
+    <p class="note" style="margin-top:8px">Written by an AI agent from the nightly overlay run. It describes what the model priced and ranked; it is not an instruction and nothing is traded.</p></div>`;
+}
+
+async function overlayTab(el){
+  el.innerHTML = head("Options overlay", "Protection: on or off, the spread, the price", `<span class="muted">loading…</span>`);
+  let rows;
+  try{ rows = await q("site_overlay_signal"); }
+  catch(e){ el.innerHTML = head("Options overlay", "Protection: on or off, the spread, the price", "") + gapBox("The overlay signal did not load.", `A failed read (${e.message || e}), so whether the spreads are on is unknown here.`); return; }
+  const row = (rows || [])[0];
+  if(!row){ el.innerHTML = head("Options overlay", "Protection: on or off, the spread, the price", "") + gapBox("No overlay signal has been stored yet.", "The nightly job writes it after the brake."); return; }
+  const P = row.payload || {};
+  const how = row.priced_on === "chain_iv" ? "priced on listed contracts" : row.priced_on === "model" ? "priced on the model" : "not priced";
+  const note = (LIVE.briefs || []).filter(x => x.kind === "options")[0];
+  el.innerHTML = head("Options overlay", "Protection: on or off, the spread, the price",
+      `<span class="muted">${word(row.signal === "ON" ? "spreads on" : "spreads off", row.signal === "ON" ? "bad" : "")} · brake ${esc(String(row.state).toLowerCase())} · session ${esc(row.as_of)} · ${how}</span>`) +
+    ((P.problems || []).length ? gapBox("Something could not be read for this session.", P.problems.join("; ")) : "") +
+    `<div class="grid g2">${ovSignalCard(row, P)}${ovAffordCard(P)}</div>
+     <div style="margin-top:16px">${ovSpreadCard(P)}</div>
+     <div style="margin-top:16px">${ovScenarioCard(P)}</div>
+     ${note ? `<div style="margin-top:16px">${optionsNote(note, null)}</div>` : ""}`;
+}
 /* ═══ PAPER TRADING: EVERY STRATEGY, AND THE BUY-LIST RULE REPLAYED (2026-11-23) ═════════════
  * This card left the page on 2026-11-22 with the six-tab redesign, when 32 of the 43 paper books were
  * retired. Niko, 2026-11-23: "I don't see the papertrading strategies. Add them back somewhere", then
@@ -7578,10 +7709,11 @@ function dailyBrief(box){
     // A note written after the close may not exist yet for the anchored day: the most recent earlier
     // one is shown, and its own renderer labels it with its own date.
     const ev = at("evening") || prior("evening"), mo = at("premarket"), un = at("universe"),
-          te = at("technicals") || prior("technicals"), ro = at("rotation") || prior("rotation"),
+          te = at("technicals") || prior("technicals"), ro = at("rotation") || prior("rotation"), op = at("options") || prior("options"),
           ke = at("keith") || prior("keith"), kw = at("keith_weekly") || prior("keith_weekly");
     const parts = [["Morning", mo, memoMorning(mo)], ["Close", ev, memoEvening(ev, d)], ["Technicals", te, memoTechnicals(te, d)],
-                   ["Rotation", ro, typeof rotationNote === "function" ? rotationNote(ro, d) : ""], ["Universe", un, memoUniverse(un)]];
+                   ["Rotation", ro, typeof rotationNote === "function" ? rotationNote(ro, d) : ""],
+                   ["Options", op, typeof optionsNote === "function" ? optionsNote(op, d) : ""], ["Universe", un, memoUniverse(un)]];
     const have = parts.filter(p => p[1] && p[2]);
     const missing = parts.filter(p => !(p[1] && p[2])).map(p => p[0].toLowerCase());
     const nav = `<span class="bnav">
@@ -7869,8 +8001,8 @@ function reference(el){
   try{ about(el); }catch(e){ el.innerHTML = gapBox("The method page could not be drawn.", e.message || String(e)); }
 }
 
-const VIEWS = {today, book: bookAll, buylist: buyList, universe: universeAll, theses: thesesAll, signals: signalsAll, market: marketAll, risk: riskAll, evidence, reference, overview: today, memo: today, holdings: bookAll, performance: bookAll, history: bookAll, grid: universeAll, proposal: buyList, markets: marketAll, research: thesesAll, analytics: riskAll, factors: riskAll, about: reference};
-const TAB_OF = {overview: "today", memo: "today", holdings: "book", performance: "book", history: "book", grid: "universe", proposal: "buylist", markets: "market", research: "theses", analytics: "risk", factors: "risk", about: "reference"};
+const VIEWS = {today, book: bookAll, buylist: buyList, universe: universeAll, theses: thesesAll, signals: signalsAll, market: marketAll, risk: riskAll, options: overlayTab, overlay: overlayTab, evidence, reference, overview: today, memo: today, holdings: bookAll, performance: bookAll, history: bookAll, grid: universeAll, proposal: buyList, markets: marketAll, research: thesesAll, analytics: riskAll, factors: riskAll, about: reference};
+const TAB_OF = {overview: "today", memo: "today", holdings: "book", performance: "book", history: "book", grid: "universe", proposal: "buylist", markets: "market", research: "theses", analytics: "risk", factors: "risk", about: "reference", overlay: "options"};
 // SIX TABS (V14, 2026-11-22). Every older route name still resolves: TAB_OF (build_live.py) says
 // which tab an old name now lives on, so a bookmark or a link inside a note lands on
 // the right tab with the right tab lit instead of silently falling back to the landing page.
