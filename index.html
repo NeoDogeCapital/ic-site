@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 19:02 · 85c7c40</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 19:34 · 7b7cd2f</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 19:02 · 85c7c40</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 19:34 · 7b7cd2f</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6845,6 +6845,46 @@ function ovWirePayoff(root){
   });
 }
 
+// THE BACKTEST, ON EACH STRATEGY'S TAB (Niko, 2026-12-01: "add the backtest results to each strategy's tab").
+// One view, site_overlay_backtest: a row for every policy the two research scripts ran, written by the
+// scripts themselves, so no figure here is typed into the page. A tab shows its own strategy's rows
+// beside three yardsticks: no overlay, the brake alone, and the live policy. The only arithmetic done
+// here is a row minus the brake's row. A failed read says so on the tab; the rest of the tab stands.
+function ovBacktest(BT, id, name){
+  const title = `<h4 style="margin-top:26px;padding-top:16px;border-top:1px solid var(--line)">Backtested`;
+  if(!BT) return "";
+  if(BT.error) return `${title}</h4>${gapBox("The backtest results did not load.", `A failed read (${esc(BT.error)}); the pricing above does not depend on it.`)}`;
+  const R = (BT.rows || []).slice().sort((a, b) => a.ord - b.ord);
+  const own = R.filter(r => r.role !== "reference" && (r.strategies || []).includes(id) && (r.role !== "live" || id === "put_spread"));
+  if(!own.length) return `${title}</h4>${gapBox(`No backtest of the ${name.toLowerCase()} is stored.`, "The research scripts write these rows when they are run.")}`;
+  const refs = R.filter(r => r.key === "none" || r.key === "brake" || (r.role === "live" && id !== "put_spread"));
+  const brake = R.find(r => r.key === "brake"), b = brake ? brake.stats : null;
+  const num = v => v == null || isNaN(v) ? "—" : (+v).toFixed(2);
+  const pts = (v, good) => v == null || isNaN(v) ? "—" : Math.abs(v) < 0.0005 ? "0.0" : word((v > 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1), good ? "ok" : "bad");
+  const eps = ["2020 crash", "2022 bear market"];
+  const line = (r, mine) => { const s = r.stats || {}, e = r.episodes || {};
+    const dR = b && r.key !== "brake" ? s.cagr - b.cagr : null, dF = b && r.key !== "brake" ? s.max_dd - b.max_dd : null;
+    return `<tr><td>${mine ? `<b>${esc(r.label)}</b>` : esc(r.label)}${r.role === "live" ? ` ${word("the live policy", "ok")}` : ""}</td>
+      <td class="r">${mine ? "<b>" : ""}${ovPct(s.cagr)}${mine ? "</b>" : ""}</td><td class="r">${ovSigned(s.max_dd)}</td><td class="r">${num(s.calmar)}</td><td class="r">${num(s.sharpe)}</td>
+      <td class="r">${ovSigned(s.worst_21)}</td>${eps.map(k => `<td class="r">${ovSigned(e[k])}</td>`).join("")}
+      <td class="r">${dR == null ? "" : pts(dR, dR > 0)}</td><td class="r">${dF == null ? "" : pts(dF, dF > 0)}</td></tr>`; };
+  const sens = own.filter(r => Object.keys(r.sens || {}).length);
+  const sensRows = sens.map(r => `<tr><td><b>${esc(r.label)}</b></td><td>as run</td><td class="r">${ovPct(r.stats.cagr)}</td><td class="r">${ovSigned(r.stats.max_dd)}</td><td class="r">${num(r.stats.calmar)}</td></tr>` +
+    Object.entries(r.sens).map(([k, s]) => `<tr><td></td><td>${esc(k)}</td><td class="r">${ovPct(s.cagr)}</td><td class="r">${ovSigned(s.max_dd)}</td><td class="r">${num(s.calmar)}</td></tr>`).join("")).join("");
+  const p0 = own[0];
+  return `${title} <span class="muted" style="font-weight:400">on the replay of the buy-list book · ${ovDate(p0.period_from)} to ${ovDate(p0.period_to)} · ${Number(p0.sessions).toLocaleString()} sessions · option prices modelled</span></h4>
+    <div class="table-wrap"><table class="tbl"><thead><tr><th style="min-width:250px">Policy</th><th class="r">Return a year</th><th class="r">Worst fall</th><th class="r">Return ÷ fall</th><th class="r">Sharpe</th><th class="r">Worst month</th>
+      ${eps.map(k => `<th class="r">${esc(k.replace(" bear market", ""))}</th>`).join("")}<th class="r">Return vs brake</th><th class="r">Fall vs brake</th></tr></thead>
+      <tbody>${refs.map(r => line(r, false)).join("")}${own.map(r => line(r, true)).join("")}</tbody></table></div>
+    <p class="muted" style="margin:6px 0 0;font-size:var(--fs-sm)">The last two columns are the row minus the brake alone, in points: a positive return figure is more return a year, a positive fall figure is a shallower worst fall. The 2020 and 2022 columns are the fall through the 2020 crash and the 2022 bear market.</p>
+    <details class="howto"><summary>What each policy held <span class="more">show</span></summary>
+      <ul class="list" style="margin-top:6px">${own.map(r => `<li><b>${esc(r.label)}</b>: ${esc(r.what || "")}${r.usage && r.usage.days_hedged != null ? ` <span class="muted">· held on ${ovPct(r.usage.days_hedged, 0)} of sessions${r.usage.cost_py != null ? `, trading cost ${ovPct(r.usage.cost_py, 2)} a year` : ""}</span>` : ""}</li>`).join("")}</ul></details>
+    ${sensRows ? `<details class="howto"><summary>How much rests on the assumptions <span class="more">show</span></summary>
+      <div class="table-wrap" style="margin-top:6px"><table class="tbl"><thead><tr><th>Policy</th><th>Changed</th><th class="r">Return a year</th><th class="r">Worst fall</th><th class="r">Return ÷ worst fall</th></tr></thead><tbody>${sensRows}</tbody></table></div></details>` : ""}
+    <p class="note" style="margin-top:8px">A backtest, not a record. The option prices are a MODEL'S: no source holds option prices as they stood, so each day's are built from that day's volatility index through a shape fitted to one night's chain (${esc(p0.priced_how || "see the research script")}).
+      The book is itself a replay of the buy-list rule, chosen on this same history, with fractional contracts and no margin. Every policy was written down before it was run and all of them are shown. Differences of a few tenths of a point are inside the model's error. Nothing here is adopted by being on this tab.</p>`;
+}
+
 const ovKv = (k, v) => `<div class="kv"><span class="muted">${k}</span><b>${v}</b></div>`;
 function ovStatus(S, P){
   const st = esc(String(P.state || "").toLowerCase()), when = (S.states || []).map(s => String(s).toLowerCase());
@@ -6938,7 +6978,7 @@ function ovStockReplacement(P, S, bal){
     ${unread ? `<ul class="list" style="margin-top:8px">${unread}</ul>` : ""}
     <p class="note" style="margin-top:8px">Each call is the listed contract 12 to 24 months out whose delta is nearest 0.85, with enough contracts open, priced at its own implied volatility with no dividend yield: a dividend payer's call is priced a little dear here, and the dividends a call does not collect are a cost this table does not show. Delta changes as the stock moves. Holdings under 100 shares and the index fund are left out.</p>`;
 }
-function ovStrategyBody(P, id, bal, bs){
+function ovStrategyBody(P, id, bal, bs, BT){
   const S = {...((P.strategies || {})[id] || {}), id};
   if(!S.name){   // a row stored before the strategies were added: the put spread is still the policy's
     if(id !== "put_spread") return gapBox("This strategy is priced from tonight's run onward.", "The stored row predates it.");
@@ -6946,7 +6986,8 @@ function ovStrategyBody(P, id, bal, bs){
   }
   return `<p style="margin:14px 0 4px">${ovStatus(S, P)}</p>
     ${S.what ? `<p style="margin:6px 0 0;max-width:78ch">${esc(S.what)} <span class="muted">${esc(S.limits || "")}</span></p>` : ""}
-    ${id === "stock_replacement" ? ovStockReplacement(P, S, bal) : ovIndexStrategy(P, S, bal, bs)}`;
+    ${id === "stock_replacement" ? ovStockReplacement(P, S, bal) : ovIndexStrategy(P, S, bal, bs)}
+    ${ovBacktest(BT, id, S.name)}`;
 }
 function ovStrategiesCard(P){
   if(!Object.keys(P.instruments || {}).length && !P.strategies) return card("The strategies", "nothing could be priced", gapBox("No option chain was read for this session.", (P.problems || []).join("; ") || "The nightly job stored the signal without pricing."));
@@ -6954,7 +6995,7 @@ function ovStrategiesCard(P){
   try{ const v = +localStorage.getItem("ovBalance"); if(v > 0) bal = v; const b = +localStorage.getItem("ovBeta"); if(b > 0) beta = b; }catch(e){}
   const ST = P.strategies || {}, ids = OV_ORDER.filter(id => ST[id] || id === "put_spread");
   const inp = "font:inherit;font-size:var(--fs-lg);padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text)";
-  return card("The strategies", "five structures, each priced tonight: how it works, the exact contracts, and whether the brake's state calls for it",
+  return card("The strategies", "five structures, each priced tonight: how it works, the exact contracts, whether the brake's state calls for it, and how it backtested",
     `<div style="display:flex;flex-wrap:wrap;align-items:end;gap:12px 18px">
        <label style="display:flex;flex-direction:column;gap:4px"><span class="caps">Account balance, $</span>
          <input id="ovBal" type="text" inputmode="numeric" autocomplete="off" value="${Math.round(bal).toLocaleString()}" aria-label="Account balance in dollars" style="${inp};width:190px"></label>
@@ -6971,7 +7012,7 @@ function ovStrategiesCard(P){
        A bull call spread is sized on a premium budget and stock replacement on the shares held. Each leg is the listed contract nearest its target with enough contracts open, priced at that contract's own implied volatility. It is not a bid or an ask: the data carries no quotes, so a real fill will differ.
        Every picture and table is AT EXPIRY; on the way there a structure's value moves with the market and with volatility. The book is not the index: stock-specific losses are outside an index hedge. Nothing here is an order.</p>`);
 }
-function ovWireStrategies(el, P){
+function ovWireStrategies(el, P, BT){
   const inp = el.querySelector("#ovBal"), bet = el.querySelector("#ovBeta"), box = el.querySelector("#ovSpread"), msg = el.querySelector("#ovBalMsg"), reset = el.querySelector("#ovBalReset"), tabs = el.querySelector("#ovTabs");
   if(!inp || !box) return;
   const ST = P.strategies || {};
@@ -6985,7 +7026,7 @@ function ovWireStrategies(el, P){
     if(msg) msg.textContent = (P.nav ? `${(v / P.nav).toFixed(2)}× the model book` : "") + (P.beta && Math.abs(b - P.beta) > 0.005 ? ` · beta ${b.toFixed(2)} against the book's ${P.beta.toFixed(2)}` : "");
     try{ localStorage.setItem("ovBalance", String(v)); localStorage.setItem("ovBeta", String(b)); localStorage.setItem("ovStrat", cur); }catch(e){}
     if(tabs) tabs.querySelectorAll("button").forEach(x => { const on = x.dataset.ov === cur; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); });
-    box.innerHTML = ovStrategyBody(P, cur, v, P.beta ? b / P.beta : 1);
+    box.innerHTML = ovStrategyBody(P, cur, v, P.beta ? b / P.beta : 1, BT);
     ovWirePayoff(box);
     const pick = box.querySelector("#ovSrPick");
     if(pick) pick.addEventListener("change", () => { ovSrSel = pick.value; draw(); });
@@ -7060,7 +7101,10 @@ async function overlayTab(el){
     `<div class="grid g2">${ovSignalCard(row, P)}${ovAffordCard(P)}</div>
      ${note ? `<div style="margin-top:16px">${optionsNote(note, row.as_of)}</div>` : `<div style="margin-top:16px">${gapBox("Frinz has not written a memo for this session.", "The nightly job writes it after the pricing; the strategies below are priced without it.")}</div>`}
      <div style="margin-top:16px">${ovStrategiesCard(P)}</div>`;
-  ovWireStrategies(el, P);
+  // the backtest rows are a second read: if it fails, the tab says so where the results would be and nothing else changes
+  let BT;
+  try{ BT = {rows: await q("site_overlay_backtest")}; }catch(e){ BT = {error: e.message || String(e)}; }
+  ovWireStrategies(el, P, BT);
 }
 /* ═══ PAPER TRADING: EVERY STRATEGY, AND THE BUY-LIST RULE REPLAYED (2026-11-23) ═════════════
  * This card left the page on 2026-11-22 with the six-tab redesign, when 32 of the 43 paper books were
