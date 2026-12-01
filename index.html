@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 16:14 · c63e6de</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 16:31 · e6b98cf</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 16:14 · c63e6de</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 16:31 · e6b98cf</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6736,31 +6736,81 @@ function ovSignalCard(row, P){
        Stored brake states begin ${esc(P.stored_from || "recently")}.</p>`);
 }
 
-function ovSpreadCard(P){
-  const I = P.instruments || {}, prim = (P.policy || {}).primary;
-  const keys = Object.keys(I).sort((a, b) => (a !== prim) - (b !== prim) || a.localeCompare(b));
-  if(!keys.length) return card("The spread we would use", "no instrument could be priced", gapBox("No option chain was read for this session.", (P.problems || []).join("; ") || "The nightly job stored the signal without pricing."));
-  const x = I[prim] || I[keys[0]], L = x.legs || [], name = I[prim] ? prim : keys[0];
+// ── THE SPREAD, SIZED FOR AN ACCOUNT ─────────────────────────────────────────────────────────────
+// Niko, 2026-12-01: "keep spy and QQQ and IWM as primaries" and "include in the spread we would use section
+// a account balance input that automatically calculates how many contracts we'd use to meet that strategy".
+// The nightly row sizes each spread for the model book. For another balance the page does one thing:
+// it scales the row's own unrounded contract count by balance / book and rounds to whole contracts. The
+// strikes, the expiry and the price a contract are the row's; nothing about the policy is recomputed.
+// It assumes the account holds the model book (the same beta and the same brake setting). The number
+// typed stays in this browser and is sent nowhere.
+function ovSize(x, bal, nav){
+  const L = x.legs || [], per = x.level * 100;
+  const exact = nav > 0 ? x.contracts_exact * bal / nav : 0, n = Math.round(exact);
+  const premium = x.premium_rate * n * per;
+  const width = L.length > 1 ? (L[0].strike - L[1].strike) * 100 : 0;
+  return {exact, n, notional: n * per, premium, share: bal > 0 ? premium / bal : null, maxPay: width * n,
+          carry: bal > 0 && x.premium_nav > 0 ? (premium / bal) * (x.carry / x.premium_nav) : null,
+          oneNeeds: x.contracts_exact > 0 ? nav / x.contracts_exact : null};
+}
+function ovSpreadBody(P, bal){
+  const I = P.instruments || {}, pol = P.policy || {}, nav = P.nav || 0;
+  const prims = (pol.primaries || [pol.primary]).filter(k => I[k]);
+  const rest = Object.keys(I).filter(k => !prims.includes(k)).sort();
+  const kv = (k, v) => `<div class="kv"><span class="muted">${k}</span><b>${v}</b></div>`;
   const leg = l => `<tr><td>${l.action === "buy" ? "Long" : "Short"} put</td><td class="mono">${esc(l.contract || "")}</td><td class="r">${usd(l.strike)}</td><td class="r">${ovPct(l.below)} below</td>
      <td class="r">${ovPct(l.vol)}</td><td class="r">${usd(l.price, 2)}</td><td class="r">${l.open_interest == null ? "—" : Number(l.open_interest).toLocaleString()}</td><td class="r">${l.last_trade == null ? "—" : usd(l.last_trade, 2)}</td></tr>`;
-  const kv = (k, v) => `<div class="kv"><span class="muted">${k}</span><b>${v}</b></div>`;
-  const others = keys.filter(k => k !== name).map(k => { const y = I[k], M = y.legs || [];
+  const block = k => { const x = I[k], z = ovSize(x, bal, nav), L = x.legs || [];
+    const small = z.n < 1 ? `<p class="amber" style="margin:8px 0 0">Under one contract at this balance (${z.exact.toFixed(2)}). One contract fits an account of about ${usd(z.oneNeeds)}.</p>` : "";
+    return `<div style="margin-top:16px"><h4>${esc(k)} <span class="muted" style="font-weight:400">${esc(x.family)} · at ${usd(x.level, 2)} · expiring ${esc(x.expiry)} (${x.dte} days)${k === pol.primary ? " · the instrument the policy was backtested on" : ""}${x.expiry_note ? " · *" : ""}</span></h4>
+      <div class="kvs">${kv("Contracts", `${z.n} <span class="muted" style="font-weight:400">(${z.exact.toFixed(2)} before rounding)</span>`)}${kv("Notional", usd(z.notional))}${kv("Premium", usd(z.premium))}
+        ${kv("Share of the account", ovPct(z.share, 2))}${kv("Most it can pay", usd(z.maxPay))}${kv("Payoff for each $1 of premium", x.payoff_multiple == null ? "—" : x.payoff_multiple.toFixed(1) + "×")}
+        ${kv("Breaks even at a fall of", ovPct(x.breakeven_fall))}${kv("Cost a year if kept on", ovPct(z.carry, 2))}</div>${small}
+      <div class="table-wrap" style="margin-top:10px"><table class="tbl"><thead><tr><th>Leg</th><th>Contract</th><th class="r">Strike</th><th class="r">From the close</th><th class="r">Implied volatility</th><th class="r">Priced at</th><th class="r">Open interest</th><th class="r">Last trade</th></tr></thead>
+        <tbody>${L.map(leg).join("")}</tbody></table></div></div>`; };
+  const others = rest.map(k => { const y = I[k], M = y.legs || [], z = ovSize(y, bal, nav);
     return `<tr><td><b>${esc(k)}</b> <span class="muted">${esc(y.family)}</span></td><td${y.expiry_note ? ` title="${esc(y.expiry_note)}"` : ""}>${esc(y.expiry)}${y.expiry_note ? " *" : ""}</td><td class="r">${M[0] ? usd(M[0].strike) : "—"} / ${M[1] ? usd(M[1].strike) : "—"}</td>
-      <td class="r">${y.too_big ? "under one" : y.contracts}</td><td class="r">${y.too_big ? "—" : usd(y.premium)}</td><td class="r">${y.too_big ? "—" : ovPct(y.premium_nav, 2)}</td>
-      <td class="r">${y.too_big ? "—" : ovPct(y.carry, 2)}</td><td class="r">${y.too_big ? "—" : usd(y.max_payoff)}</td></tr>`; }).join("");
+      <td class="r">${z.n < 1 ? `under one <span class="muted">(${z.exact.toFixed(2)})</span>` : z.n}</td><td class="r">${z.n < 1 ? "—" : usd(z.premium)}</td><td class="r">${z.n < 1 ? "—" : ovPct(z.share, 2)}</td>
+      <td class="r">${z.n < 1 ? "—" : ovPct(z.carry, 2)}</td><td class="r">${z.n < 1 ? "—" : usd(z.maxPay)}</td><td class="r">${usd(z.oneNeeds)}</td></tr>`; }).join("");
   const unread = Object.entries(P.unread || {}).map(([k, why]) => `<li><b>${esc(k)}</b>: ${esc(why)}</li>`).join("");
-  return card("The spread we would use", `${esc(name)} at ${usd(x.level, 2)} · expiring ${esc(x.expiry)} (${x.dte} days) · the instrument the policy was backtested on`,
-    `<div class="kvs">${kv("Contracts", x.contracts)}${kv("Notional", usd(x.notional))}${kv("Premium", usd(x.premium))}${kv("Share of the book", ovPct(x.premium_nav, 2))}
-       ${kv("Most it can pay", usd(x.max_payoff))}${kv("Payoff for each $1 of premium", x.payoff_multiple == null ? "—" : x.payoff_multiple.toFixed(1) + "×")}
-       ${kv("Breaks even at a fall of", ovPct(x.breakeven_fall))}${kv("Cost a year if kept on", ovPct(x.carry, 2))}</div>
-     <div class="table-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>Leg</th><th>Contract</th><th class="r">Strike</th><th class="r">From the close</th><th class="r">Implied volatility</th><th class="r">Priced at</th><th class="r">Open interest</th><th class="r">Last trade</th></tr></thead>
-       <tbody>${L.map(leg).join("")}</tbody></table></div>
-     ${others ? `<h4 style="margin-top:16px">The same spread on the other index instruments</h4>
-       <div class="table-wrap"><table class="tbl"><thead><tr><th>Instrument</th><th>Expiry</th><th class="r">Long / short strike</th><th class="r">Contracts</th><th class="r">Premium</th><th class="r">Of the book</th><th class="r">A year if kept on</th><th class="r">Most it can pay</th></tr></thead><tbody>${others}</tbody></table></div>` : ""}
-     ${keys.some(k => I[k].expiry_note) ? `<p class="note" style="margin-top:6px">* The expiry nearest 150 days has too little open at these strikes on that instrument, so the next one with enough is used.</p>` : ""}
-     ${unread ? `<ul class="list" style="margin-top:8px">${unread}</ul>` : ""}
-     <p class="note" style="margin-top:10px">Each leg is the listed contract nearest its target (5% and 25% below the last close) with enough contracts open, priced at that contract's own implied volatility.
-       It is not a bid or an ask: the data carries no quotes, so a real fill will differ. The "last trade" column is the contract's last print of the day, which can be hours old.</p>`);
+  const starred = Object.keys(I).some(k => I[k].expiry_note);
+  return prims.map(block).join("") +
+    (others ? `<h4 style="margin-top:18px">The same spread on the other index instruments</h4>
+       <div class="table-wrap"><table class="tbl"><thead><tr><th>Instrument</th><th>Expiry</th><th class="r">Long / short strike</th><th class="r">Contracts</th><th class="r">Premium</th><th class="r">Of the account</th><th class="r">A year if kept on</th><th class="r">Most it can pay</th><th class="r">One contract fits about</th></tr></thead><tbody>${others}</tbody></table></div>` : "") +
+    (starred ? `<p class="note" style="margin-top:6px">* The expiry nearest 150 days has too little open at these strikes on that instrument, so the next one with enough is used.</p>` : "") +
+    (unread ? `<ul class="list" style="margin-top:8px">${unread}</ul>` : "");
+}
+function ovSpreadCard(P){
+  const I = P.instruments || {};
+  if(!Object.keys(I).length) return card("The spread we would use", "no instrument could be priced", gapBox("No option chain was read for this session.", (P.problems || []).join("; ") || "The nightly job stored the signal without pricing."));
+  let bal = P.nav || 0;
+  try{ const v = +localStorage.getItem("ovBalance"); if(v > 0) bal = v; }catch(e){}
+  return card("The spread we would use", "SPY, QQQ and IWM in full · sized for the account balance below",
+    `<div style="display:flex;flex-wrap:wrap;align-items:end;gap:12px 18px">
+       <label style="display:flex;flex-direction:column;gap:4px"><span class="caps">Account balance, $</span>
+         <input id="ovBal" type="text" inputmode="numeric" autocomplete="off" value="${Math.round(bal).toLocaleString()}" aria-label="Account balance in dollars"
+           style="font:inherit;font-size:var(--fs-lg);width:190px;padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text)"></label>
+       <button id="ovBalReset" class="bbtn" type="button">Use the model book (${usd(P.nav)})</button>
+       <span id="ovBalMsg" class="muted" style="font-size:var(--fs-sm)"></span></div>
+     <div id="ovSpread">${ovSpreadBody(P, bal)}</div>
+     <p class="note" style="margin-top:10px">Contracts are the policy's size for the model book scaled to the balance and rounded to whole contracts: ${ovPct((P.policy || {}).coverage, 0)} of the exposure left at the brake's
+       ${ovPct((P.policy || {}).brake_exposure, 0)} setting, on the book's measured beta. It assumes the account holds the model book. The balance you type stays in this browser.
+       Each leg is the listed contract nearest its target (5% and 25% below the last close) with enough contracts open, priced at that contract's own implied volatility. It is not a bid or an ask: the data carries no quotes, so a real fill will differ.</p>`);
+}
+function ovWireBalance(el, P){
+  const inp = el.querySelector("#ovBal"), box = el.querySelector("#ovSpread"), msg = el.querySelector("#ovBalMsg"), reset = el.querySelector("#ovBalReset");
+  if(!inp || !box) return;
+  const draw = () => {
+    const v = +String(inp.value).replace(/[^0-9.]/g, "");
+    if(!(v > 0)){ if(msg) msg.textContent = "Type a balance above zero."; return; }
+    if(msg) msg.textContent = P.nav ? `${(v / P.nav).toFixed(2)}× the model book` : "";
+    try{ localStorage.setItem("ovBalance", String(v)); }catch(e){}
+    box.innerHTML = ovSpreadBody(P, v);
+  };
+  inp.addEventListener("input", draw);
+  inp.addEventListener("blur", () => { const v = +String(inp.value).replace(/[^0-9.]/g, ""); if(v > 0) inp.value = Math.round(v).toLocaleString(); });
+  if(reset) reset.addEventListener("click", () => { inp.value = Math.round(P.nav || 0).toLocaleString(); try{ localStorage.removeItem("ovBalance"); }catch(e){} draw(); });
+  draw();
 }
 
 function ovAffordCard(P){
@@ -6829,6 +6879,7 @@ async function overlayTab(el){
      <div style="margin-top:16px">${ovSpreadCard(P)}</div>
      <div style="margin-top:16px">${ovScenarioCard(P)}</div>
      ${note ? `<div style="margin-top:16px">${optionsNote(note, null)}</div>` : ""}`;
+  ovWireBalance(el, P);
 }
 /* ═══ PAPER TRADING: EVERY STRATEGY, AND THE BUY-LIST RULE REPLAYED (2026-11-23) ═════════════
  * This card left the page on 2026-11-22 with the six-tab redesign, when 32 of the 43 paper books were
