@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 18:27 · 0aaa5f5</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 18:36 · 84b8b2e</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 18:27 · 0aaa5f5</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 18:36 · 84b8b2e</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6744,16 +6744,20 @@ function ovSignalCard(row, P){
 // strikes, the expiry and the price a contract are the row's; nothing about the policy is recomputed.
 // It assumes the account holds the model book (the same beta and the same brake setting). The number
 // typed stays in this browser and is sent nowhere.
-function ovSize(x, bal, nav){
+// BETA-WEIGHTED (Niko, 2026-12-01: "i want the options to be beta weighted in terms of sizing"). The nightly
+// row already sizes each spread on the book's measured beta TO THAT INSTRUMENT'S BENCHMARK (hedge_beta).
+// `bs` is the account's beta to the S&P 500 over the model book's: a different beta scales every
+// instrument's beta, and so its contracts, in the same proportion.
+function ovSize(x, bal, nav, bs = 1){
   const L = x.legs || [], per = x.level * 100;
   // ROUNDED DOWN, never to the nearest (Niko, 2026-12-01: "so small accounts don't overhedge"): 0.64 of a
   // contract is none, not one. The nightly row uses the same rule, so the model book reads the same here.
-  const exact = nav > 0 ? x.contracts_exact * bal / nav : 0, n = Math.floor(exact + 1e-9);
+  const exact = nav > 0 ? x.contracts_exact * bal / nav * bs : 0, n = Math.floor(exact + 1e-9);
   const premium = x.premium_rate * n * per;
   const width = L.length > 1 ? (L[0].strike - L[1].strike) * 100 : 0;
   return {exact, n, notional: n * per, premium, share: bal > 0 ? premium / bal : null, maxPay: width * n,
           carry: bal > 0 && x.premium_nav > 0 ? (premium / bal) * (x.carry / x.premium_nav) : null,
-          oneNeeds: x.contracts_exact > 0 ? nav / x.contracts_exact : null};
+          oneNeeds: x.contracts_exact > 0 && bs > 0 ? nav / (x.contracts_exact * bs) : null, beta: (x.hedge_beta || 0) * bs, per};
 }
 // THE TICKET (Niko, 2026-12-01: "show me exactly what contract and how many contracts of each on each leg to
 // accomplish the strategy"). One line a leg: the action, the quantity, the contract by name and by its
@@ -6772,20 +6776,24 @@ function ovTicket(k, x, z){
   return `<div class="table-wrap"><table class="tbl"><thead><tr><th>Action</th><th class="r">Contracts</th><th>Contract</th><th class="r">Strike, from the close</th><th class="r">Price of one contract</th><th class="r">Leg total</th><th class="r">Implied volatility</th><th class="r">Open interest</th></tr></thead>
     <tbody>${rows}<tr><td colspan="5"><b>Net cost of the spread</b> <span class="muted">${z.n} long and ${z.n} short, one of each for every spread held</span></td><td class="r"><b>${z.n < 1 ? "—" : (net >= 0 ? "pay " : "receive ") + usd(Math.abs(net))}</b></td><td colspan="2"></td></tr></tbody></table></div>`;
 }
-function ovSpreadBody(P, bal){
+function ovSpreadBody(P, bal, bs = 1){
   const I = P.instruments || {}, pol = P.policy || {}, nav = P.nav || 0;
   const prims = (pol.primaries || [pol.primary]).filter(k => I[k]);
   const rest = Object.keys(I).filter(k => !prims.includes(k)).sort();
   const kv = (k, v) => `<div class="kv"><span class="muted">${k}</span><b>${v}</b></div>`;
   const small = (z, tail = "") => z.n < 1 ? `<p class="amber" style="margin:8px 0 0">Under one contract at this balance (${z.exact.toFixed(2)}), so none: one would be more cover than the policy's size. One contract fits an account of about ${usd(z.oneNeeds)}.${tail}</p>` : "";
+  // the beta-weighted working, so the count can be checked by hand
+  const sizing = (x, z) => { const exp = bal * z.beta, braked = exp * (pol.brake_exposure ?? 1), target = braked * (pol.coverage ?? 0);
+    return `<p class="muted" style="margin:6px 0 0;font-size:var(--fs-sm)"><b style="color:var(--text)">Beta-weighted sizing.</b> ${usd(bal)} × beta ${z.beta.toFixed(2)} to the ${esc(x.family)} = ${usd(exp)} of exposure
+      · × ${ovPct(pol.brake_exposure, 0)} at the brake's setting = ${usd(braked)} · × ${ovPct(pol.coverage, 0)} covered = ${usd(target)} · ÷ ${usd(z.per)} a contract = ${z.exact.toFixed(2)}, rounded down to <b style="color:var(--text)">${z.n}</b></p>`; };
   const headOf = (k, x) => `<h4>${esc(k)} <span class="muted" style="font-weight:400">${esc(x.family)} · at ${usd(x.level, 2)} · ${x.dte} days to expiry${k === pol.primary ? " · the instrument the policy was backtested on" : ""}${x.expiry_note ? " · *" : ""}</span></h4>`;
-  const block = k => { const x = I[k], z = ovSize(x, bal, nav);
-    return `<div style="margin-top:18px">${headOf(k, x)}${ovTicket(k, x, z)}${small(z)}
+  const block = k => { const x = I[k], z = ovSize(x, bal, nav, bs);
+    return `<div style="margin-top:18px">${headOf(k, x)}${ovTicket(k, x, z)}${sizing(x, z)}${small(z)}
       <div class="kvs" style="margin-top:10px">${kv("Spreads held", `${z.n} <span class="muted" style="font-weight:400">(${z.exact.toFixed(2)}, rounded down)</span>`)}${kv("Notional", usd(z.notional))}
         ${kv("Share of the account", ovPct(z.share, 2))}${kv("Most it can pay", usd(z.maxPay))}${kv("Payoff for each $1 of premium", x.payoff_multiple == null ? "—" : x.payoff_multiple.toFixed(1) + "×")}
         ${kv("Breaks even at a fall of", ovPct(x.breakeven_fall))}${kv("Cost a year if kept on", ovPct(z.carry, 2))}</div></div>`; };
-  const other = k => { const x = I[k], z = ovSize(x, bal, nav);
-    return `<div style="margin-top:16px">${headOf(k, x)}${ovTicket(k, x, z)}${small(z)}
+  const other = k => { const x = I[k], z = ovSize(x, bal, nav, bs);
+    return `<div style="margin-top:16px">${headOf(k, x)}${ovTicket(k, x, z)}${sizing(x, z)}${small(z)}
       ${z.n >= 1 ? `<p class="muted" style="margin:6px 0 0;font-size:var(--fs-sm)">${ovPct(z.share, 2)} of the account · most it can pay ${usd(z.maxPay)} · ${ovPct(z.carry, 2)} a year if kept on</p>` : ""}</div>`; };
   const unread = Object.entries(P.unread || {}).map(([k, why]) => `<li><b>${esc(k)}</b>: ${esc(why)}</li>`).join("");
   const starred = Object.keys(I).some(k => I[k].expiry_note);
@@ -6797,33 +6805,42 @@ function ovSpreadBody(P, bal){
 function ovSpreadCard(P){
   const I = P.instruments || {};
   if(!Object.keys(I).length) return card("The spread we would use", "no instrument could be priced", gapBox("No option chain was read for this session.", (P.problems || []).join("; ") || "The nightly job stored the signal without pricing."));
-  let bal = P.nav || 0;
-  try{ const v = +localStorage.getItem("ovBalance"); if(v > 0) bal = v; }catch(e){}
+  let bal = P.nav || 0, beta = P.beta || 1;
+  try{ const v = +localStorage.getItem("ovBalance"); if(v > 0) bal = v; const b = +localStorage.getItem("ovBeta"); if(b > 0) beta = b; }catch(e){}
   return card("The spread we would use", "each leg, the exact contract and how many · SPY, QQQ and IWM first · sized for the account balance below",
     `<div style="display:flex;flex-wrap:wrap;align-items:end;gap:12px 18px">
        <label style="display:flex;flex-direction:column;gap:4px"><span class="caps">Account balance, $</span>
          <input id="ovBal" type="text" inputmode="numeric" autocomplete="off" value="${Math.round(bal).toLocaleString()}" aria-label="Account balance in dollars"
            style="font:inherit;font-size:var(--fs-lg);width:190px;padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text)"></label>
-       <button id="ovBalReset" class="bbtn" type="button">Use the model book (${usd(P.nav)})</button>
+       <label style="display:flex;flex-direction:column;gap:4px"><span class="caps">Account beta to the S&amp;P 500</span>
+         <input id="ovBeta" type="text" inputmode="decimal" autocomplete="off" value="${beta.toFixed(2)}" aria-label="The account's beta to the S&P 500"
+           style="font:inherit;font-size:var(--fs-lg);width:110px;padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text)"></label>
+       <button id="ovBalReset" class="bbtn" type="button">Use the model book (${usd(P.nav)}, beta ${(P.beta || 0).toFixed(2)})</button>
        <span id="ovBalMsg" class="muted" style="font-size:var(--fs-sm)"></span></div>
-     <div id="ovSpread">${ovSpreadBody(P, bal)}</div>
-     <p class="note" style="margin-top:10px">Contracts are the policy's size for the model book scaled to the balance and ROUNDED DOWN to whole contracts, so an account is never hedged for more than the policy's size (the cover is a little under it instead): ${ovPct((P.policy || {}).coverage, 0)} of the exposure left at the brake's
-       ${ovPct((P.policy || {}).brake_exposure, 0)} setting, on the book's measured beta. It assumes the account holds the model book. The balance you type stays in this browser.
+     <div id="ovSpread">${ovSpreadBody(P, bal, P.beta ? beta / P.beta : 1)}</div>
+     <p class="note" style="margin-top:10px">Sizing is BETA-WEIGHTED: the balance times the account's beta to each instrument's own benchmark is the exposure to cover, and the working is printed under each ticket.
+       The model book's beta to the S&P 500 is its measured one-year figure (${(P.beta || 0).toFixed(2)}); type another beta and every instrument's beta moves in the same proportion.
+       Contracts are ROUNDED DOWN to whole contracts, so an account is never hedged for more than the policy's size (the cover is a little under it instead): ${ovPct((P.policy || {}).coverage, 0)} of the exposure left at the brake's
+       ${ovPct((P.policy || {}).brake_exposure, 0)} setting, on the book's measured beta. A beta typed here is taken as given: it is the account's sensitivity to the S&P 500, measured however you measure it. The numbers you type stay in this browser.
        Each leg is the listed contract nearest its target (5% and 25% below the last close) with enough contracts open, priced at that contract's own implied volatility. It is not a bid or an ask: the data carries no quotes, so a real fill will differ.</p>`);
 }
 function ovWireBalance(el, P){
-  const inp = el.querySelector("#ovBal"), box = el.querySelector("#ovSpread"), msg = el.querySelector("#ovBalMsg"), reset = el.querySelector("#ovBalReset");
+  const inp = el.querySelector("#ovBal"), bet = el.querySelector("#ovBeta"), box = el.querySelector("#ovSpread"), msg = el.querySelector("#ovBalMsg"), reset = el.querySelector("#ovBalReset");
   if(!inp || !box) return;
+  const num = e => +String(e ? e.value : "").replace(/[^0-9.]/g, "");
   const draw = () => {
-    const v = +String(inp.value).replace(/[^0-9.]/g, "");
+    const v = num(inp), b = bet ? num(bet) : (P.beta || 1);
     if(!(v > 0)){ if(msg) msg.textContent = "Type a balance above zero."; return; }
-    if(msg) msg.textContent = P.nav ? `${(v / P.nav).toFixed(2)}× the model book` : "";
-    try{ localStorage.setItem("ovBalance", String(v)); }catch(e){}
-    box.innerHTML = ovSpreadBody(P, v);
+    if(!(b > 0) || b > 5){ if(msg) msg.textContent = "Type a beta between 0 and 5."; return; }
+    if(msg) msg.textContent = (P.nav ? `${(v / P.nav).toFixed(2)}× the model book` : "") + (P.beta && Math.abs(b - P.beta) > 0.005 ? ` · beta ${b.toFixed(2)} against the book's ${P.beta.toFixed(2)}` : "");
+    try{ localStorage.setItem("ovBalance", String(v)); localStorage.setItem("ovBeta", String(b)); }catch(e){}
+    box.innerHTML = ovSpreadBody(P, v, P.beta ? b / P.beta : 1);
   };
   inp.addEventListener("input", draw);
-  inp.addEventListener("blur", () => { const v = +String(inp.value).replace(/[^0-9.]/g, ""); if(v > 0) inp.value = Math.round(v).toLocaleString(); });
-  if(reset) reset.addEventListener("click", () => { inp.value = Math.round(P.nav || 0).toLocaleString(); try{ localStorage.removeItem("ovBalance"); }catch(e){} draw(); });
+  if(bet) bet.addEventListener("input", draw);
+  inp.addEventListener("blur", () => { const v = num(inp); if(v > 0) inp.value = Math.round(v).toLocaleString(); });
+  if(reset) reset.addEventListener("click", () => { inp.value = Math.round(P.nav || 0).toLocaleString(); if(bet) bet.value = (P.beta || 1).toFixed(2);
+    try{ localStorage.removeItem("ovBalance"); localStorage.removeItem("ovBeta"); }catch(e){} draw(); });
   draw();
 }
 
