@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 16:31 · e6b98cf</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-01 16:41 · bab65b6</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 16:31 · e6b98cf</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-01 16:41 · bab65b6</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6746,7 +6746,9 @@ function ovSignalCard(row, P){
 // typed stays in this browser and is sent nowhere.
 function ovSize(x, bal, nav){
   const L = x.legs || [], per = x.level * 100;
-  const exact = nav > 0 ? x.contracts_exact * bal / nav : 0, n = Math.round(exact);
+  // ROUNDED DOWN, never to the nearest (Niko, 2026-12-01: "so small accounts don't overhedge"): 0.64 of a
+  // contract is none, not one. The nightly row uses the same rule, so the model book reads the same here.
+  const exact = nav > 0 ? x.contracts_exact * bal / nav : 0, n = Math.floor(exact + 1e-9);
   const premium = x.premium_rate * n * per;
   const width = L.length > 1 ? (L[0].strike - L[1].strike) * 100 : 0;
   return {exact, n, notional: n * per, premium, share: bal > 0 ? premium / bal : null, maxPay: width * n,
@@ -6761,9 +6763,9 @@ function ovSpreadBody(P, bal){
   const leg = l => `<tr><td>${l.action === "buy" ? "Long" : "Short"} put</td><td class="mono">${esc(l.contract || "")}</td><td class="r">${usd(l.strike)}</td><td class="r">${ovPct(l.below)} below</td>
      <td class="r">${ovPct(l.vol)}</td><td class="r">${usd(l.price, 2)}</td><td class="r">${l.open_interest == null ? "—" : Number(l.open_interest).toLocaleString()}</td><td class="r">${l.last_trade == null ? "—" : usd(l.last_trade, 2)}</td></tr>`;
   const block = k => { const x = I[k], z = ovSize(x, bal, nav), L = x.legs || [];
-    const small = z.n < 1 ? `<p class="amber" style="margin:8px 0 0">Under one contract at this balance (${z.exact.toFixed(2)}). One contract fits an account of about ${usd(z.oneNeeds)}.</p>` : "";
+    const small = z.n < 1 ? `<p class="amber" style="margin:8px 0 0">Under one contract at this balance (${z.exact.toFixed(2)}), so none: one would be more cover than the policy's size. One contract fits an account of about ${usd(z.oneNeeds)}.</p>` : "";
     return `<div style="margin-top:16px"><h4>${esc(k)} <span class="muted" style="font-weight:400">${esc(x.family)} · at ${usd(x.level, 2)} · expiring ${esc(x.expiry)} (${x.dte} days)${k === pol.primary ? " · the instrument the policy was backtested on" : ""}${x.expiry_note ? " · *" : ""}</span></h4>
-      <div class="kvs">${kv("Contracts", `${z.n} <span class="muted" style="font-weight:400">(${z.exact.toFixed(2)} before rounding)</span>`)}${kv("Notional", usd(z.notional))}${kv("Premium", usd(z.premium))}
+      <div class="kvs">${kv("Contracts", `${z.n} <span class="muted" style="font-weight:400">(${z.exact.toFixed(2)}, rounded down)</span>`)}${kv("Notional", usd(z.notional))}${kv("Premium", usd(z.premium))}
         ${kv("Share of the account", ovPct(z.share, 2))}${kv("Most it can pay", usd(z.maxPay))}${kv("Payoff for each $1 of premium", x.payoff_multiple == null ? "—" : x.payoff_multiple.toFixed(1) + "×")}
         ${kv("Breaks even at a fall of", ovPct(x.breakeven_fall))}${kv("Cost a year if kept on", ovPct(z.carry, 2))}</div>${small}
       <div class="table-wrap" style="margin-top:10px"><table class="tbl"><thead><tr><th>Leg</th><th>Contract</th><th class="r">Strike</th><th class="r">From the close</th><th class="r">Implied volatility</th><th class="r">Priced at</th><th class="r">Open interest</th><th class="r">Last trade</th></tr></thead>
@@ -6793,7 +6795,7 @@ function ovSpreadCard(P){
        <button id="ovBalReset" class="bbtn" type="button">Use the model book (${usd(P.nav)})</button>
        <span id="ovBalMsg" class="muted" style="font-size:var(--fs-sm)"></span></div>
      <div id="ovSpread">${ovSpreadBody(P, bal)}</div>
-     <p class="note" style="margin-top:10px">Contracts are the policy's size for the model book scaled to the balance and rounded to whole contracts: ${ovPct((P.policy || {}).coverage, 0)} of the exposure left at the brake's
+     <p class="note" style="margin-top:10px">Contracts are the policy's size for the model book scaled to the balance and ROUNDED DOWN to whole contracts, so an account is never hedged for more than the policy's size (the cover is a little under it instead): ${ovPct((P.policy || {}).coverage, 0)} of the exposure left at the brake's
        ${ovPct((P.policy || {}).brake_exposure, 0)} setting, on the book's measured beta. It assumes the account holds the model book. The balance you type stays in this browser.
        Each leg is the listed contract nearest its target (5% and 25% below the last close) with enough contracts open, priced at that contract's own implied volatility. It is not a bid or an ask: the data carries no quotes, so a real fill will differ.</p>`);
 }
