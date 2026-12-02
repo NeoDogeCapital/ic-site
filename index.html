@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 14:34 · 629ecc9</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 15:35 · edab341</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 14:34 · 629ecc9</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 15:35 · edab341</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6893,31 +6893,129 @@ function ovBacktest(BT, id, name){
 
 // SPECULATIVE BULLISH SETUPS (Niko, 2026-12-01: "Add a speculative bullish call buying tab. I want to combine
 // ideal options, volatility pricing with our technical engine for buy setups short term swing trades. For
-// now, risk reversals with gas getting triggered and the options pricing is ideal"). One view,
-// site_spec_setups: the newest row scripts/spec_setups.py wrote. A setup is a name whose daily GasBrakesGas
-// state turned to Gas within three sessions AND whose risk reversal (own a call, sell a put) passes every
-// pricing check. The page decides nothing about either: the trigger, the contracts and the verdict arrive
-// in the row. Its one sum is the contract count for the balance typed. NOT part of the overlay, untested
-// against returns, and a sold put is an obligation to buy the shares: the page says each of those.
-// HAS THE TRIGGER WORKED? (Niko, 2026-12-02: "backtest the speculative setup engine we've built and see if it has
-// worked"). research/bt_spec_trigger.py stores what it found; the nightly row carries it; this prints it. The one
-// judgement made here is a rule on the stored t-statistics: under 2 in every row is "no difference found".
-function ovTriggerBacktest(T){
+// now, risk reversals with gas getting triggered and the options pricing is ideal"; 2026-12-02, after that
+// trigger tested as nothing: "swap in the pullback flag as the trigger and backtest it"). One view,
+// site_spec_setups: the newest row scripts/spec_setups.py wrote. A setup is a name the model ranks in a good
+// QGS tier that entered a pullback (above its 200-day, RSI 14 under 35) within three sessions AND whose
+// risk reversal (own a call, sell a put) passes every pricing check. A row written under the first trigger
+// (a daily GasBrakesGas state turning to Gas; `trigger_kind` absent or "gas") still draws, in its own words.
+// The page decides nothing about either half: the trigger, the contracts and the verdict arrive in the
+// row. Its one sum is the contract count for the balance typed. NOT part of the overlay, and a sold put
+// is an obligation to buy the shares: the page says each of those.
+// HAS THE TRIGGER WORKED? research/bt_spec_pullback.py (and bt_spec_trigger.py for the first trigger) store what
+// they found; the nightly row carries both; this prints them. A stored verdict is shown as stored. Without
+// one, the one judgement made here is a rule on the stored t-statistics: under 2 in every row is "no
+// difference found".
+function ovTriggerBacktest(T, prev){
   if(!T || !T.rows) return `<p class="note" style="margin-top:12px">The trigger has not been backtested in a run this screen can read.</p>`;
   const sp = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(2) + "%";
   const tt = v => v == null || isNaN(v) ? "—" : (+v).toFixed(1);
-  const any = T.rows.some(r => Math.abs(r.t || 0) >= 2) || Math.abs((T.pair || {}).t || 0) >= 2;
+  const pb = T.trigger === "pullback";
+  const evs = pb ? "entries into a pullback" : "turns to Gas", after = pb ? "After entering a pullback" : "After a turn to Gas";
+  const per = T.periods || ["First half", "Second half"];
   const p = T.pair || {};
-  return `<h4 style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line)">Has the trigger worked? <span class="muted" style="font-weight:400">backtested ${esc(T.from)} to ${esc(T.to)} · ${Number(T.names).toLocaleString()} names · ${Number(T.events).toLocaleString()} turns to Gas</span></h4>
-    <p style="margin:6px 0 8px;max-width:80ch">${any ? word("<b>A difference shows at some horizon</b>", "ok") + " · read the rows; a t of 2 or more is the bar."
-      : word("<b>No. No difference found.</b>", "bad") + ` After a turn to Gas a name's return over the index has been the same as on an ordinary session of the same names, at every horizon tested and in both halves of the period.`}</p>
-    <div class="table-wrap"><table class="tbl"><thead><tr><th>Sessions held</th><th class="r">Events</th><th class="r">After a turn to Gas</th><th class="r">An ordinary session</th><th class="r">Difference</th><th class="r">t</th>
-        <th class="r">First half</th><th class="r">t</th><th class="r">Second half</th><th class="r">t</th></tr></thead>
+  const held = T.rows.filter(r => Math.abs(r.t || 0) >= 2), not = T.rows.filter(r => Math.abs(r.t || 0) < 2);
+  const pairHeld = Math.abs(p.t || 0) >= 2;
+  const r10 = T.rows.find(r => r.sessions === 10) || held[0];
+  let lead;
+  if(T.verdict === "PREDICTIVE" || T.verdict === "SUGGESTIVE"){
+    lead = word(`<b>${T.verdict === "PREDICTIVE" ? "Yes, on this test." : "Suggestive, and short-lived."}</b>`, T.verdict === "PREDICTIVE" ? "ok" : "warn")
+      + ` Over ${r10.sessions} sessions a name that entered the state returned ${sp(r10.diff)} more over the index than on an ordinary session of the same names (t ${tt(r10.t)}; ${sp(r10.diff_first)} in ${esc(per[0])} and ${sp(r10.diff_second)} in ${esc(per[1])}).`
+      + (not.length ? ` No difference at ${not.map(r => r.sessions).join(", ")} sessions.` : "");
+  } else if(T.verdict === "NOT_SHOWN" || !held.length){
+    lead = word("<b>No. No difference found.</b>", "bad") + ` ${after} a name's return over the index has been the same as on an ordinary session of the same names${held.length ? ", by the rule set before the run" : ", at every horizon tested and in both parts of the period"}.`;
+  } else {
+    lead = word("<b>A difference shows at some horizon</b>", "ok") + " · read the rows; a t of 2 or more is the bar.";
+  }
+  const horizonNote = pb && p.events && !pairHeld && held.length
+    ? `<p style="margin:0 0 8px;max-width:80ch">${word("<b>The pair outlasts the edge.</b>", "warn")} The difference was measured over ${held.map(r => r.sessions).join(" and ")} sessions; the risk reversal priced here expires in about 31. Held to expiry on modelled prices it showed no difference from the same pair on an ordinary session (${sp(p.diff)} of the stock's price, t ${tt(p.t)}). The expiry is a default nobody has chosen.</p>` : "";
+  const cell = r => `<td class="r">${sp(r.diff)} <span class="muted">${tt(r.t)}</span></td>`;
+  const others = (T.tables || []).length ? `<details class="howto" style="margin-top:10px"><summary>Every cell that was run · ${T.tables.length} tables, declared before the run${T.cells ? ` · ${T.cells.abs_t_2_or_more} of ${T.cells.tested} with a t of 2 or more` : ""}</summary>
+      <div class="table-wrap" style="margin-top:8px"><table class="tbl"><thead><tr><th>Names</th><th>Event</th><th>Against</th>${T.rows.map(r => `<th class="r">${r.sessions} sessions <span class="muted" style="font-weight:400">difference, t</span></th>`).join("")}</tr></thead>
+        <tbody>${T.tables.map(x => `<tr><td>${x.primary ? "<b>" : ""}${esc(x.population_label)}${x.primary ? "</b> <span class=\"muted\">the primary</span>" : ""}</td><td>${esc(x.event_label)}</td><td>${esc(x.baseline_label)}</td>${x.rows.map(cell).join("")}</tr>`).join("")}</tbody></table></div>
+      ${(T.pairs || []).length ? `<p class="muted" style="margin:10px 0 4px;font-size:var(--fs-sm)">The risk reversal held to expiry, on modelled prices, as a share of the stock's price:</p>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th>Names</th><th>Event</th><th class="r">Events</th><th class="r">Mean</th><th class="r">Made money</th><th class="r">Worst tenth</th><th class="r">On an ordinary session</th><th class="r">Made money</th><th class="r">Difference</th><th class="r">t</th></tr></thead>
+        <tbody>${T.pairs.map(x => `<tr><td>${esc((T.tables.find(y => y.population === x.population) || {}).population_label || x.population)}</td><td>${esc((T.tables.find(y => y.event === x.event) || {}).event_label || x.event)}</td><td class="r">${Number(x.events).toLocaleString()}</td>
+          <td class="r">${sp(x.after)}</td><td class="r">${ovPct(x.made_money_after, 0)}</td><td class="r">${sp(x.worst_tenth)}</td><td class="r">${sp(x.ordinary)}</td><td class="r">${ovPct(x.made_money_ordinary, 0)}</td><td class="r"><b>${sp(x.diff)}</b></td><td class="r">${tt(x.t)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      <p class="note" style="margin-top:8px">The cells overlap heavily (the same names and days, counted different ways), so they are far fewer independent results than their number. ${esc(T.verdict_rule ? "The verdict rule: " + T.verdict_rule + "." : "")}</p></details>` : "";
+  const p10 = prev && (prev.rows || []).find(r => r.sessions === 10);
+  const was = prev && prev.rows ? `<p class="muted" style="margin:10px 0 0;font-size:var(--fs-sm);max-width:90ch"><b style="color:var(--text)">The trigger this replaced.</b> ${prev.trigger === "pullback" ? "Entering a pullback" : "A daily trend state turning to Gas"} was tested the same way
+      (${esc(prev.from)} to ${esc(prev.to)}, ${Number(prev.events).toLocaleString()} events) and ${prev.rows.some(r => Math.abs(r.t || 0) >= 2) ? "showed a difference at some horizon" : "showed no difference from an ordinary session at any horizon"}${p10 ? ` (10 sessions: ${sp(p10.diff)}, t ${tt(p10.t)})` : ""}.</p>` : "";
+  return `<h4 style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line)">Has the trigger worked? <span class="muted" style="font-weight:400">backtested ${esc(T.from)} to ${esc(T.to)} · ${Number(T.names).toLocaleString()} names · ${Number(T.events).toLocaleString()} ${evs}</span></h4>
+    <p style="margin:6px 0 8px;max-width:80ch">${lead}</p>
+    ${horizonNote}
+    <div class="table-wrap"><table class="tbl"><thead><tr><th>Sessions held</th><th class="r">Events</th><th class="r">${after}</th><th class="r">An ordinary session</th><th class="r">Difference</th><th class="r">t</th>
+        <th class="r">${esc(per[0])}</th><th class="r">t</th><th class="r">${esc(per[1])}</th><th class="r">t</th></tr></thead>
       <tbody>${T.rows.map(r => `<tr><td>${r.sessions}</td><td class="r">${Number(r.events).toLocaleString()}</td><td class="r">${sp(r.after)}</td><td class="r">${sp(r.ordinary)}</td><td class="r"><b>${sp(r.diff)}</b></td><td class="r">${tt(r.t)}</td>
         <td class="r">${sp(r.diff_first)}</td><td class="r">${tt(r.t_first)}</td><td class="r">${sp(r.diff_second)}</td><td class="r">${tt(r.t_second)}</td></tr>`).join("")}</tbody></table></div>
-    <p class="muted" style="margin:6px 0 0;font-size:var(--fs-sm)">Returns are the name's less the S&P 500's over the same sessions, entered at the next session's close. ${p.events ? `The risk reversal itself, on modelled prices: it made money on ${ovPct(p.made_money_after, 0)} of turns to Gas and on ${ovPct(p.made_money_ordinary, 0)} of ordinary sessions; difference ${sp(p.diff)} of the stock's price (t ${tt(p.t)}).` : ""}</p>
-    <p class="note" style="margin-top:8px">What this does and does not test. The TRIGGER is tested: the trend state is recomputed on every name's own bars with its parameters untouched. The PRICING filter is not: no source holds single-stock option prices as they stood, so whether "ideal" pricing adds anything is unknown, and the nightly rows stored here are the record a forward test will use.
-      The names are today's tracked universe, so companies that failed are missing. ${esc(p.model ? "The pair is priced on a model: " + p.model + "." : "")} Run ${esc(T.run || "")}.</p>`;
+    <p class="muted" style="margin:6px 0 0;font-size:var(--fs-sm)">Returns are the name's less the S&P 500's over the same sessions, entered at the next session's close${pb && T.primary ? `; the names are ${esc(T.primary.population)}` : ""}. ${p.events ? `The risk reversal itself, on modelled prices: it made money on ${ovPct(p.made_money_after, 0)} of ${evs} and on ${ovPct(p.made_money_ordinary, 0)} of ordinary sessions; difference ${sp(p.diff)} of the stock's price (t ${tt(p.t)}).` : ""}</p>
+    ${others}
+    ${was}
+    <p class="note" style="margin-top:8px">What this does and does not test. The TRIGGER is tested${pb ? `: the rule is the technicals agent's own (${esc(T.rule || "")}), not re-chosen for this screen` : ": the trend state is recomputed on every name's own bars with its parameters untouched"}. The PRICING filter is not: no source holds single-stock option prices as they stood, so whether "ideal" pricing adds anything is unknown, and the nightly rows stored here are the record a forward test will use.
+      ${pb ? esc((T.not_fresh ? "Not a fresh test: " + T.not_fresh + ". " : "") + (T.universe ? "The names are " + T.universe + ". " : "")) : "The names are today's tracked universe, so companies that failed are missing. "}${esc(p.model ? "The pair is priced on a model: " + p.model + "." : "")} Run ${esc(T.run || "")}.</p>`;
+}
+
+// EVERY SIGNAL THE TECHNICAL ENGINES EMIT, TESTED AS A TRIGGER (Niko, 2026-12-02: "let's look at other technical setups
+// that show edge ... use our entire technical analysis agents engine"). research/bt_spec_setups_all.py stores one
+// row a code; this prints them. The page judges nothing: verdicts, counts and the candidates arrive in the row.
+function ovSetupsBacktest(A, cfg, T){
+  if(!A || !A.rows) return "";
+  const sp = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(2) + "%";
+  const tt = v => v == null || isNaN(v) ? "—" : (+v).toFixed(1);
+  const k = A.counts || {}, H = String(A.primary_sessions || 10), live = new Set((cfg || {}).event_triggers || []), cand = new Set(A.candidates || []);
+  const vw = v => v === "PREDICTIVE" ? word("predictive", "ok") : v === "SUGGESTIVE" ? word("suggestive", "warn") : v === "TOO_FEW" ? `<span class="muted">too few</span>` : `<span class="muted">not shown</span>`;
+  const cov = (A.coverage || {}).B || {};
+  const row = r => { const b = r.B || {}, h = (b.h || {})[H] || {}, c = ((r.C || {}).h || {})[H] || {}, h21 = (b.h || {})["21"] || {}, h31 = (b.h || {})["31"] || {};
+    const pos = (h.diff || 0) > 0;
+    return `<tr><td>${cand.has(r.code) || r.code === "PULLBACK_ENTERED" ? "<b>" : ""}${esc(r.title || r.code)}${cand.has(r.code) || r.code === "PULLBACK_ENTERED" ? "</b>" : ""}${live.has(r.code) ? ` ${word("a trigger here", "ok")}` : r.code === "PULLBACK_ENTERED" ? ` ${word("a trigger here", "ok")}` : ""}
+        <br><span class="muted" style="font-size:var(--fs-xs)">${esc(r.code)} · the registry calls it a ${esc(r.kind)}</span></td>
+      <td class="r">${Number(b.events || 0).toLocaleString()}</td><td class="r">${b.a_name_a_year == null ? "—" : (+b.a_name_a_year).toFixed(1)}</td>
+      <td class="r"><b>${sp(h.diff)}</b></td><td class="r">${tt(h.t)}</td><td class="r">${sp(h.diff_first)}</td><td class="r">${sp(h.diff_second)}</td>
+      <td class="r">${sp(h21.diff)} <span class="muted">${tt(h21.t)}</span></td><td class="r">${sp(h31.diff)} <span class="muted">${tt(h31.t)}</span></td>
+      <td>${b.verdict === "PREDICTIVE" || b.verdict === "SUGGESTIVE" ? vw(b.verdict) + (pos ? "" : ` <span class="muted">negative</span>`) : vw(b.verdict)}</td>
+      <td class="r">${sp(c.diff)} <span class="muted">${tt(c.t)}</span></td></tr>`; };
+  const per = A.periods || ["First part", "Second part"];
+  const pbRow = A.rows.find(r => r.code === "PULLBACK_ENTERED"), pb = pbRow && ((pbRow.B || {}).h || {})[H];
+  const own = T && T.trigger === "pullback" && (T.rows || []).find(r => String(r.sessions) === H);
+  return `<h4 style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line)">Every other technical signal, tested the same way <span class="muted" style="font-weight:400">${k.codes ?? A.rows.length} codes · ${esc(A.from)} to ${esc(A.to)} · ${Number(A.names).toLocaleString()} names</span></h4>
+    <p style="margin:6px 0 8px;max-width:84ch">${word(`<b>${k.positive ?? 0} of ${k.judged ?? A.rows.length} passed, positive.</b>`, (k.positive || 0) ? "warn" : "bad")} Every signal the technical engines emit that can be replayed from a name's own bars was run as a trigger on the model's ranked names, over ${H} sessions.
+      ${k.abs_t_2 ?? "—"} reached a t of 2 or more, and about ${Math.round(k.expected_by_luck || 0)} would by luck alone; ${k.clear_many_tests ?? 0} clear the stricter bar for this many tests (a t of ${A.many_tests_t ?? 3.3}).
+      ${(A.candidates || []).length ? `The one that passed positive${(A.candidates || []).length > 1 ? "s" : ""}: <b>${(A.candidates || []).map(c => esc((A.rows.find(r => r.code === c) || {}).title || c)).join(", ")}</b>.` : "None passed positive."}
+      <span class="muted">The signals usually called bullish (breakouts, new highs, reclaimed averages, a trend state turning up) all came out flat to slightly negative on these names over ${H} sessions; what passed is weakness in a ranked name, not strength.</span></p>
+    ${pb ? `<p class="muted" style="margin:0 0 8px;font-size:var(--fs-sm);max-width:90ch"><b style="color:var(--text)">The pullback in this run.</b> This run needs full daily bars, which ${cov.with_bars == null ? "fewer" : Math.round(cov.with_bars) + " of " + Math.round(cov.members)} ranked names a day have in the research cache. On that narrower sample the pullback reads ${sp(pb.diff)} (t ${tt(pb.t)}), weaker than ${own ? `the ${sp(own.diff)} (t ${tt(own.t)})` : "the figure"} of its own test on every ranked name. Its verdict rests on the wider sample; this is the same rule on fewer names.</p>` : ""}
+    <details class="howto"><summary>All ${A.rows.length} signals, strongest first</summary>
+      <div class="table-wrap" style="margin-top:8px"><table class="tbl"><thead><tr><th style="min-width:230px">Signal</th><th class="r">Events</th><th class="r">A name a year</th><th class="r">${H} sessions</th><th class="r">t</th><th class="r">${esc(per[0])}</th><th class="r">${esc(per[1])}</th>
+        <th class="r">21 sessions</th><th class="r">31 sessions</th><th>Verdict</th><th class="r">Whole screen, ${H} sessions</th></tr></thead><tbody>${A.rows.map(row).join("")}</tbody></table></div>
+      <p class="note" style="margin-top:8px">Each figure is the name's return over the S&P 500 after the signal, less the same on an ordinary session of the same names, entered at the next close. ${esc(A.verdict_rule ? "The verdict rule, written before the run: " + A.verdict_rule + "." : "")}
+        The names are ${esc(A.universe || "")}. Not replayed, so not tested: ${Object.keys(A.not_replayed || {}).map(c => esc(c.toLowerCase().replace(/_/g, " "))).join(", ")}. Run ${esc(A.run || "")}.</p></details>`;
+}
+// the trigger's own words, for a row and for the drawer
+const ovTrigName = k => !k ? "—" : k.kind === "pullback" ? "Pullback" : k.kind === "event" ? (k.code === "BREAKDOWN_55D_VOLUME" ? "Breakdown on volume" : (k.label || k.code)) : "Turned to Gas";
+const ovAgo = n => n === 0 ? "this session" : n === 1 ? "1 session ago" : `${n} sessions ago`;
+const ovLiqWord = g => g === "liquid" ? word("liquid", "ok") : g === "thin" ? word("thin", "warn") : g === "illiquid" ? word("illiquid", "bad") : `<span class="muted">not read</span>`;
+// CAN IT BE TRADED? (Niko, 2026-12-02: "if we can't buy it because a lack of liquidity or a very wide bid ask spread, it's
+// useless"). Each leg's open interest and its own trading over the window, as stored. The page's one sum is the
+// ticket's contracts as a share of open interest and of a day's volume.
+function ovSpecLiquidity(x, cfg, bal){
+  const o = x.option, L = o.liquidity;
+  if(!L) return gapBox("Liquidity was not read for this setup.", "The row was written before each leg's trading was stored.");
+  const n = Math.floor(bal * (cfg.assignment_share ?? 0.02) / o.assignment_notional + 1e-9);
+  const num = v => v == null ? "—" : Number(v).toLocaleString(undefined, {maximumFractionDigits: 0});
+  const big = v => v >= 1e9 ? "$" + (v / 1e9).toFixed(1) + "bn" : v >= 1e6 ? "$" + (v / 1e6).toFixed(0) + "m" : usd(v);
+  const share = (k, d) => !d || n < 1 ? "—" : k / d < 0.001 ? "under 0.1%" : ovPct(k / d, 1);
+  const leg = (name, c, q) => `<tr><td>${name} <span class="muted">${usd(c.strike)}</span><br><span class="muted" style="font-size:var(--fs-xs)">${esc(c.contract || "")}</span></td>
+      <td class="r"><b>${num(q.open_interest)}</b></td><td class="r">${q.sessions_traded == null ? "—" : `${q.sessions_traded} of ${q.window}`}</td><td class="r">${num(q.avg_volume)}</td>
+      <td class="r">${num(q.trades_a_day)}</td>
+      <td>${q.last_traded ? ovDate(q.last_traded) + ` <span class="muted">${num(q.volume_last)} contracts${q.sessions_since_trade ? `, ${q.sessions_since_trade} sessions back` : ""}</span>` : q.read ? `<span class="amber">not in the window</span>` : "—"}</td>
+      <td class="r">${share(n, q.open_interest)}</td><td class="r">${share(n, q.avg_volume)}</td></tr>`;
+  return `<p style="margin:0 0 8px;max-width:84ch">${ovLiqWord(L.grade)}${(L.why || []).length ? ` <span class="muted">· ${esc(L.why.join("; "))}</span>` : ` <span class="muted">· both legs clear every level</span>`}</p>
+    <div class="table-wrap"><table class="tbl"><thead><tr><th>Leg</th><th class="r">Open interest</th><th class="r">Sessions traded</th><th class="r">Contracts a day</th><th class="r">Trades a day</th><th>Last traded</th>
+      <th class="r">Ticket ÷ open interest</th><th class="r">Ticket ÷ a day</th></tr></thead><tbody>${leg("Long call", o.call, L.call || {})}${leg("Short put", o.put, L.put || {})}</tbody></table></div>
+    <div class="kvs" style="margin-top:10px">${ovKv("This expiry, strikes near the price", `${num(L.expiry_open_interest)} <span class="muted" style="font-weight:400">contracts open on ${L.expiry_contracts ?? "—"} strikes · ${num(L.expiry_volume)} traded last session</span>`)}
+      ${ovKv("The stock trades", x.avg_dollar_volume_20 == null ? "—" : `${big(+x.avg_dollar_volume_20)} <span class="muted" style="font-weight:400">a day, 20-session average</span>`)}
+      ${ovKv("Contracts for this balance", n < 1 ? "none" : n)}</div>
+    <p class="note" style="margin-top:8px"><b>There is no bid or ask here.</b> The data plan answers "not entitled" for option quotes, so the spread is not shown and not guessed. What a contract trades, and how often, is the evidence there is: a leg that trades on a few sessions in ${L.window ?? 20} usually has a wide market, and the model price above is not a price it can be filled at.
+      Liquid means both legs have ${cfg.liquid_open_interest ?? 500} contracts open, traded on ${cfg.liquid_sessions_traded ?? 15} of the last ${cfg.liquidity_window ?? 20} sessions and average ${cfg.liquid_avg_volume ?? 25} a day; illiquid means a leg is under ${cfg.min_open_interest ?? 100} open or traded on fewer than ${cfg.min_sessions_traded ?? 5}. Those levels are defaults nobody has chosen.</p>`;
 }
 
 let ovSpecSel = null;
@@ -6931,19 +7029,30 @@ function ovSpec(SPEC, bal){
   if(!priced.some(x => x.ticker === ovSpecSel)) ovSpecSel = priced.length ? priced[0].ticker : null;
   const ago = t => t.sessions_ago === 0 ? "this session" : t.sessions_ago === 1 ? "1 session ago" : `${t.sessions_ago} sessions ago`;
   const wk = t => t.alignment === "with" ? word("gas", "ok") : t.alignment === "against" ? word("brakes", "bad") : `<span class="muted">${esc(t.weekly || "no reading")}</span>`;
+  const pb = P.trigger_kind === "pullback", pop = P.population || {}, nS = cfg.trigger_sessions ?? 3;
+  const onList = m => m && m.list_action === "BUY_LIST";
   const verdict = x => { const o = x.option;
     if(!o) return `<span class="muted">not priced: ${esc(x.why_not_priced || "")}</span>`;
     const fails = (o.checks || []).filter(k => !k.ok).map(k => k.name);
     return (o.ideal ? word("<b>ideal</b>", "ok") : `<span class="muted">not ideal: ${esc(fails.join(", "))}</span>`) + (o.report_before_expiry ? ` <span class="amber">· reports before expiry</span>` : ""); };
   const chk = (o, n) => (o.checks || []).find(k => k.name === n) || {};
   const line = x => { const o = x.option, t = x.trigger, tech = x.tech || {}, m = x.model || {};
-    return `<tr${o ? ` data-ovd="spec|${esc(x.ticker)}" tabindex="0" style="cursor:pointer" title="Open ${esc(x.ticker)}: the picture, the setup, the greeks and Frinz's read"` : ""}><td><b>${esc(x.ticker)}</b>${x.held ? ` <span class="muted">held</span>` : ""}<br><span class="muted" style="font-size:var(--fs-xs)">${esc(x.company || "")}${m.grade ? " · grade " + esc(m.grade) : ""}${m.veto ? " · " + esc(String(m.veto).toLowerCase()) + " veto" : ""}</span></td>
-      <td>${ago(t)} <span class="muted">${esc(t.strength || "")}</span></td><td>${wk(t)}</td><td>${esc(String(tech.timing || "—").toLowerCase().replace(/_/g, " "))}</td>
-      <td class="r">${tech.range_pos == null ? "—" : ovPct(tech.range_pos, 0)}</td>
-      ${o ? `<td>${ovDate(o.expiry)}</td><td class="r">${usd(o.put.strike)} / ${usd(o.call.strike)}</td><td class="r">${ovPct(o.atm_vol, 0)}</td>
+    return `<tr${o ? ` data-ovd="spec|${esc(x.ticker)}" tabindex="0" style="cursor:pointer" title="Open ${esc(x.ticker)}: the picture, the setup, the greeks and Frinz's read"` : ""}><td><b>${esc(x.ticker)}</b>${x.held ? ` <span class="muted">held</span>` : ""}${onList(m) ? ` ${word("buy list" + (m.list_rank ? " #" + m.list_rank : ""), "ok")}` : ""}<br><span class="muted" style="font-size:var(--fs-xs)">${esc(x.company || "")}${m.grade ? " · grade " + esc(m.grade) : ""}${m.veto ? " · " + esc(String(m.veto).toLowerCase()) + " veto" : ""}</span></td>
+      ${pb ? `<td>${(x.triggers || [t]).map(k => `${esc(ovTrigName(k))} <span class="muted">${ovAgo(k.sessions_ago)}${k.kind === "pullback" && !k.still_in ? ", out of it" : ""}</span>`).join("<br>")}</td>
+              <td class="r">${t.rsi == null ? "—" : (+t.rsi).toFixed(0)}</td>`
+           : `<td>${ago(t)} <span class="muted">${esc(t.strength || "")}</span></td><td>${wk(t)}</td><td>${esc(String(tech.timing || "—").toLowerCase().replace(/_/g, " "))}</td>
+      <td class="r">${tech.range_pos == null ? "—" : ovPct(tech.range_pos, 0)}</td>`}
+      ${pb ? `<td>${o ? ovLiqWord((o.liquidity || {}).grade) : `<span class="muted">—</span>`}</td>
+              <td class="r" style="white-space:nowrap">${o ? Number(o.put.open_interest || 0).toLocaleString() + " / " + Number(o.call.open_interest || 0).toLocaleString() : "—"}</td>
+              <td style="min-width:170px">${verdict(x)}</td>
+              ${o ? `<td style="white-space:nowrap">${ovDate(o.expiry)}</td><td class="r" style="white-space:nowrap">${usd(o.put.strike)} / ${usd(o.call.strike)}</td>
+                     <td class="r" style="white-space:nowrap">${ovPct(o.atm_vol, 0)} <span class="muted">${chk(o, "level").value == null ? "" : (+chk(o, "level").value).toFixed(2) + "×"}</span></td>
+                     <td class="r">${chk(o, "skew").value == null ? "—" : (+chk(o, "skew").value).toFixed(2) + "×"}</td>
+                     <td class="r" style="white-space:nowrap">${o.net_pct < 0 ? "credit " : ""}${ovPct(Math.abs(o.net_pct), 2)}</td>` : `<td colspan="5"></td>`}</tr>`
+        : `${o ? `<td>${ovDate(o.expiry)}</td><td class="r">${usd(o.put.strike)} / ${usd(o.call.strike)}</td><td class="r">${ovPct(o.atm_vol, 0)}</td>
              <td class="r">${chk(o, "level").value == null ? "—" : (+chk(o, "level").value).toFixed(2) + "×"}</td><td class="r">${chk(o, "skew").value == null ? "—" : (+chk(o, "skew").value).toFixed(2) + "×"}</td>
              <td class="r">${o.net_pct < 0 ? "credit " : ""}${ovPct(Math.abs(o.net_pct), 2)}</td>` : `<td colspan="6"></td>`}
-      <td>${verdict(x)}</td></tr>`; };
+      <td>${verdict(x)}</td></tr>`}`; };
   let detail = "";
   const x = priced.find(v => v.ticker === ovSpecSel);
   if(x){
@@ -6957,24 +7066,35 @@ function ovSpec(SPEC, bal){
       ${ovSpecPicture(x)}
       <h4 style="margin-top:16px">${esc(x.ticker)} <span class="muted" style="font-weight:400">${esc(x.company || "")} · ${x.option.dte} days to expiry</span></h4>
       ${ovSpecSetup(x, cfg, bal)}
+      <h4 style="margin-top:16px">Can it be traded? <span class="muted" style="font-weight:400">open interest and how each leg has traded</span></h4>
+      ${ovSpecLiquidity(x, cfg, bal)}
       <h4 style="margin-top:16px">Is the pricing ideal? <span class="muted" style="font-weight:400">every check has to hold</span></h4>
       ${ovSpecChecks(x)}`;
   }
   const fz = P.frinz;
   return `<p style="margin:14px 0 4px">${word("<b>Speculative</b>", "warn")} <span class="muted">· single names, short-dated, apart from the overlay · session ${esc(row.as_of)}</span></p>
-    <p style="margin:6px 0 0;max-width:80ch">A setup is a name whose daily trend state turned to Gas within ${cfg.trigger_sessions ?? 3} sessions, priced as a risk reversal: own a call about a quarter of the way out of the money and pay for it by selling a put the same distance below.
+    <p style="margin:6px 0 0;max-width:80ch">${pb ? `A setup is a name the model ranks in a good quality tier on which a tested trigger fired within ${nS} sessions: it pulled back (above its 200-day average, 14-day RSI under 35)${(cfg.event_triggers || []).includes("BREAKDOWN_55D_VOLUME") ? ", or it closed under its 55-day low on heavy volume" : ""}. Both are weakness in a name the model rates, which is what tested as an edge. It is`
+        : `A setup is a name whose daily trend state turned to Gas within ${nS} sessions,`} priced as a risk reversal: own a call about a quarter of the way out of the money and pay for it by selling a put the same distance below.
       <span class="muted">The call carries the upside. The sold put is an obligation to buy the shares at its strike, so the downside below it is the stock's own.</span></p>
     ${(P.problems || []).length ? gapBox("Something could not be read for this session.", P.problems.join("; ")) : ""}
     ${fz && fz.read ? `<p class="blede" style="margin:12px 0 0"><b>Frinz on tonight's setups.</b> ${esc(fz.headline || "")} ${esc(fz.read)} <span class="muted">Open a row for its read of that name.</span></p>` : ""}
-    <div class="kvs" style="margin-top:12px">${ovKv("Turned to Gas", c.triggered ?? 0)}${ovKv("Weekly state also Gas", c.with_weekly ?? 0)}${ovKv("Priced on listed contracts", c.priced ?? 0)}${ovKv("Pricing ideal", c.ideal ?? 0)}</div>
-    ${R.length ? `<div class="table-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th style="min-width:170px">Name</th><th>Turned to Gas</th><th>Weekly</th><th>Timing</th><th class="r">In its 1-week range</th><th>Expiry</th>
-        <th class="r">Put / call</th><th class="r">Implied vol</th><th class="r">vs realised</th><th class="r">Put ÷ call vol</th><th class="r">Net to open</th><th>Pricing</th></tr></thead><tbody>${R.map(line).join("")}</tbody></table></div>`
-      : `<p class="muted" style="margin-top:12px">No tracked name turned to Gas in the window.</p>`}
+    <div class="kvs" style="margin-top:12px">${pb ? ovKv("Setups tonight", `${c.triggered ?? 0} <span class="muted" style="font-weight:400">of ${pop.names ?? "—"} ranked names</span>`)
+          + Object.entries(c.by_trigger || {}).map(([k, v]) => ovKv(k === "pullback" ? "Pulled back" : k === "BREAKDOWN_55D_VOLUME" ? "Broke down on volume" : esc(k.toLowerCase().replace(/_/g, " ")), v)).join("")
+          + ovKv("On the buy list", c.on_list ?? 0)
+        : ovKv("Turned to Gas", c.triggered ?? 0) + ovKv("Weekly state also Gas", c.with_weekly ?? 0)}${ovKv("Priced on listed contracts", c.priced ?? 0)}${c.liquid == null ? "" : ovKv("Liquid", c.liquid)}${ovKv(c.liquid == null ? "Pricing ideal" : "Ideal: priced well and liquid", c.ideal ?? 0)}</div>
+    ${R.length ? `<div class="table-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th style="min-width:170px">Name</th>${pb
+        ? `<th style="min-width:150px">Trigger</th><th class="r">RSI now</th><th>Liquidity</th><th class="r">Open interest, put / call</th><th>Pricing</th><th>Expiry</th><th class="r">Put / call</th>
+           <th class="r">Implied vol <span class="muted" style="font-weight:400">× realised</span></th><th class="r">Put ÷ call vol</th><th class="r">Net to open</th>`
+        : `<th>Turned to Gas</th><th>Weekly</th><th>Timing</th><th class="r">In its 1-week range</th><th>Expiry</th><th class="r">Put / call</th><th class="r">Implied vol</th><th class="r">vs realised</th><th class="r">Put ÷ call vol</th><th class="r">Net to open</th><th>Pricing</th>`}</tr></thead><tbody>${R.map(line).join("")}</tbody></table></div>`
+      : `<p style="margin-top:12px">${pb ? `<b>No setup tonight.</b> <span class="muted">None of the ${pop.names ?? ""} ranked names had a trigger in the last ${nS} sessions.</span>` : `<span class="muted">No tracked name turned to Gas in the window.</span>`}</p>`}
+    ${pb && (P.also_in_state || []).length ? `<p class="muted" style="margin:10px 0 0;font-size:var(--fs-sm);max-width:90ch"><b style="color:var(--text)">Already in a pullback, entered earlier.</b> Not setups and not priced; shown because the backtest's second measure counts every session in the state:
+        ${P.also_in_state.map(v => `<b style="color:var(--text)">${esc(v.ticker)}</b> RSI ${(+v.rsi).toFixed(0)}, ${ovPct(v.dist_sma200, 0)} above its 200-day${v.held ? ", held" : ""}${v.on_list ? ", on the buy list" : ""}`).join(" · ")}.</p>` : ""}
     ${detail}
-    ${ovTriggerBacktest(P.trigger_backtest)}
+    ${ovTriggerBacktest(P.trigger_backtest, P.trigger_backtest_previous)}
+    ${ovSetupsBacktest(P.setups_backtest, cfg, P.trigger_backtest)}
     <p class="note" style="margin-top:12px">Ideal pricing is this screen's own definition: at-the-money implied volatility at most ${(cfg.max_iv_over_realised ?? 1.2).toFixed(2)} times the name's 60-session realised, the put's volatility at least ${(cfg.min_put_over_call ?? 1.05).toFixed(2)} times the call's,
-      the pair costing at most ${ovPct(cfg.max_net_debit ?? 0.005, 1)} of the stock's price to open, and ${cfg.min_open_interest ?? 100} or more contracts open on each leg. Every one of those numbers is a default, and none is tested against returns.
-      The trigger has been tested, above: the trend state is a fitted approximation of a third-party indicator. Each leg is priced at its own implied volatility, with no bid or ask in the data, so a real fill will differ. A report before expiry is priced into the options.
+      the pair costing at most ${ovPct(cfg.max_net_debit ?? 0.005, 1)} of the stock's price to open, and ${cfg.liquid_open_interest == null ? `${cfg.min_open_interest ?? 100} or more contracts open on each leg` : "both legs liquid (open interest and how often each trades; the levels are under each setup)"}. Every one of those numbers is a default, and none is tested against returns.
+      ${pb ? "The trigger has been tested, above; its two levels (the 200-day average and an RSI of 35) are the ones that were tested and are not tuned here." : "The trigger has been tested, above: the trend state is a fitted approximation of a third-party indicator."} Each leg is priced at its own implied volatility, with no bid or ask in the data, so a real fill will differ. A report before expiry is priced into the options.
       The picture is at expiry. A sold put can be assigned early and needs margin or cash behind it. This is a screen of setups to look at; nothing here is an order.</p>`;
 }
 
@@ -7036,11 +7156,11 @@ function ovOpenStrategy(key, ctx){
       : gapBox("Frinz has not written a read of these setups for this session.", "It is written with the nightly screen.");
     return ovDrawerOpen(`${k} risk reversal`, `Speculative setup · apart from the overlay · session ${esc(row.as_of)}`,
       `${esc(k)} <span class="muted" style="font-weight:500;font-size:var(--fs-lg)">${esc(x.company || "")} · risk reversal</span>`,
-      [["Price", usd(x.price, 2)], ["Turned to Gas", x.trigger.sessions_ago === 0 ? "this session" : x.trigger.sessions_ago + " sessions ago"], ["Pricing", o.ideal ? "ideal" : "not ideal"],
+      [["Price", usd(x.price, 2)], [ovTrigName(x.trigger), ovAgo(x.trigger.sessions_ago)], ["Liquidity", (o.liquidity || {}).grade || "not read"], ["Pricing", o.ideal ? "ideal" : "not ideal"],
        ["Net to open", (o.net < 0 ? "credit " : "") + ovPct(Math.abs(o.net_pct), 2)], ["Expiry", ovDate(o.expiry)]],
       [["How it works", ovSpecPicture(x)], ["The setup", ovSpecSetup(x, cfg, bal)],
        ["The greeks", ovGreeks([{label: `${usd(o.call.strike)} call`, side: 1, g: o.call.greeks}, {label: `${usd(o.put.strike)} put`, side: -1, g: o.put.greeks}], o.greeks, n, "pair (one long call, one short put)", x.price, `shares of ${k}`)],
-       ["Frinz's read", fr], ["Is the pricing ideal?", ovSpecChecks(x)]]);
+       ["Can it be traded?", ovSpecLiquidity(x, cfg, bal)], ["Frinz's read", fr], ["Is the pricing ideal?", ovSpecChecks(x)]]);
   }
   const S = {...((P.strategies || {})[id] || {}), id};
   if(!S.name) return;
@@ -7106,7 +7226,13 @@ function ovSpecSetup(x, cfg, bal){
 function ovSpecChecks(x){
   const o = x.option;
   return `<ul class="list">${(o.checks || []).map(k => `<li>${word(k.ok ? "holds" : "does not hold", k.ok ? "ok" : "bad")} · ${esc(k.text)}</li>`).join("")}</ul>
-    <div class="kvs" style="margin-top:10px">${ovKv("Trend state", `Gas since ${esc(x.trigger.since)}, from ${esc(x.trigger.from || "—")}`)}${ovKv("Weekly state", esc(x.trigger.weekly || "no reading"))}
+    <div class="kvs" style="margin-top:10px">${x.trigger.kind === "pullback" || x.trigger.kind === "event"
+        ? (x.triggers || [x.trigger]).map(k => k.kind === "pullback"
+            ? ovKv("Pullback", `entered ${ovDate(k.since)} <span class="muted" style="font-weight:400">RSI ${k.rsi_then == null ? "—" : (+k.rsi_then).toFixed(0)} then, ${k.rsi == null ? "—" : (+k.rsi).toFixed(0)} now${k.still_in ? "" : ", out of the state"}</span>`)
+            : ovKv(esc(ovTrigName(k)), `${ovDate(k.since)} <span class="muted" style="font-weight:400">${esc(k.label || "")}${(k.fired_on || []).length > 1 ? `, on ${k.fired_on.length} sessions in the window` : ""}</span>`)).join("")
+          + ovKv("Against its 200-day", x.trigger.dist_sma200 == null ? "—" : (x.trigger.dist_sma200 >= 0 ? ovPct(x.trigger.dist_sma200, 1) + " above" : ovPct(-x.trigger.dist_sma200, 1) + " below"))
+          + ((x.triggers || []).some(k => k.daily || k.weekly) ? ovKv("Trend state, daily / weekly", `<span style="font-weight:400">${esc(((x.triggers || []).find(k => k.kind === "pullback") || {}).daily || "no reading")} / ${esc(((x.triggers || []).find(k => k.kind === "pullback") || {}).weekly || "no reading")}</span> <span class="muted" style="font-weight:400">context only</span>`) : "")
+        : ovKv("Trend state", `Gas since ${esc(x.trigger.since)}, from ${esc(x.trigger.from || "—")}`) + ovKv("Weekly state", esc(x.trigger.weekly || "no reading"))}
       ${ovKv("Timing", esc(String((x.tech || {}).timing || "—").toLowerCase().replace(/_/g, " ")))}${ovKv("In its 1-week range", (x.tech || {}).range_pos == null ? "—" : ovPct(x.tech.range_pos, 0))}
       ${ovKv("RSI", (x.tech || {}).rsi == null ? "—" : (+x.tech.rsi).toFixed(0))}${ovKv("Grade", esc((x.model || {}).grade || "—"))}
       ${ovKv("Buy list", esc(String((x.model || {}).list_action || "—").toLowerCase().replace(/_/g, " ")))}${ovKv("Realised volatility, 20 / 60 sessions", `${ovPct(x.realised_20, 0)} / ${ovPct(x.realised_60, 0)}`)}</div>`;
