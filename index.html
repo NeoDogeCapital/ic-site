@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 20:35 · 3735cfe</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 20:57 · 91c170a</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 20:35 · 3735cfe</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 20:57 · 91c170a</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -7093,11 +7093,12 @@ function ovSpec(SPEC, bal){
   const ago = t => t.sessions_ago === 0 ? "this session" : t.sessions_ago === 1 ? "1 session ago" : `${t.sessions_ago} sessions ago`;
   const wk = t => t.alignment === "with" ? word("gas", "ok") : t.alignment === "against" ? word("brakes", "bad") : `<span class="muted">${esc(t.weekly || "no reading")}</span>`;
   const pb = P.trigger_kind === "pullback", pop = P.population || {}, nS = cfg.trigger_sessions ?? 3;
-  const bl = pop.kind === "buy_list", uni = pop.kind === "universe", popWord = bl ? "buy-list names" : uni ? "tracked names" : "ranked names";
-  const popTest = bl ? "A" : uni ? "C" : "B";
+  const bl = pop.kind === "buy_list", uni = pop.kind === "universe", ga = pop.kind === "grade_a";
+  const popWord = bl ? "buy-list names" : uni ? "tracked names" : ga ? "A-graded names" : "ranked names";
+  const popTest = bl ? "A" : uni ? "C" : ga ? "G" : "B";
   // the backtest's three groups (engines.spec_setups.tested_group): the trigger's difference was found on the first two
   const GROUP = {buy_list: ["on the buy list", "A"], top_tier: ["a good QGS tier", "B"], rest: ["the rest of the universe", "C"]};
-  const groupWord = x => x.group === "top_tier" ? ` ${word("good QGS tier", "ok")}` : x.group === "rest" ? ` <span class="muted">outside the tested groups</span>` : "";
+  const groupWord = x => !uni ? "" : x.group === "top_tier" ? ` ${word("good QGS tier", "ok")}` : x.group === "rest" ? ` <span class="muted">outside the tested groups</span>` : "";
   const onList = m => m && m.list_action === "BUY_LIST";
   const verdict = x => { const o = x.option;
     if(!o) return `<span class="muted">not priced: ${esc(x.why_not_priced || "")}</span>`;
@@ -7141,7 +7142,7 @@ function ovSpec(SPEC, bal){
   }
   const fz = P.frinz;
   return `<p style="margin:14px 0 4px">${word("<b>Speculative</b>", "warn")} <span class="muted">· single names, a pair about ${cfg.dte ?? 45} days out, apart from the overlay · session ${esc(row.as_of)}</span></p>
-    <p style="margin:6px 0 0;max-width:80ch">${pb ? `A setup is ${bl ? "a buy-list name" : uni ? "any tracked name" : "a name the model ranks in a good quality tier"} on which ${uni ? "the" : "a tested"} trigger fired within ${nS} sessions: it pulled back (above its 200-day average, 14-day RSI under 35)${(cfg.event_triggers || []).includes("BREAKDOWN_55D_VOLUME") ? ", or it closed under its 55-day low on heavy volume" : ""}. ${uni ? "The trigger showed a difference on the names the model ranks highest and none across the whole universe, so every setup says which group it is in." : "That is weakness in a name the model rates, which is what tested as an edge, over about two weeks."} It is`
+    <p style="margin:6px 0 0;max-width:80ch">${pb ? `A setup is ${bl ? "a buy-list name" : uni ? "any tracked name" : ga ? "a name the model grades A" : "a name the model ranks in a good quality tier"} on which ${uni ? "the" : "a tested"} trigger fired within ${nS} sessions: it pulled back (above its 200-day average, 14-day RSI under 35)${(cfg.event_triggers || []).includes("BREAKDOWN_55D_VOLUME") ? ", or it closed under its 55-day low on heavy volume" : ""}. ${uni ? "The trigger showed a difference on the names the model ranks highest and none across the whole universe, so every setup says which group it is in." : ga ? "That is weakness in a name the model rates; what the test found for A-graded names is under \"Has the trigger worked?\" below." : "That is weakness in a name the model rates, which is what tested as an edge, over about two weeks."} It is`
         : `A setup is a name whose daily trend state turned to Gas within ${nS} sessions,`} priced as a risk reversal on the listed expiry nearest ${cfg.dte ?? 14} days: own a call at about a 0.25 delta and pay for it by selling a put the same distance below.
       <span class="muted">The call carries the upside. The sold put is an obligation to buy the shares at its strike, so the downside below it is the stock's own.</span></p>
     ${(() => { const E = P.expiry_backtest, on = (cfg.event_triggers || []).includes("BREAKDOWN_55D_VOLUME"); if(!pb || !on || !E || !E.rows) return "";
