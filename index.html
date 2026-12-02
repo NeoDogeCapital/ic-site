@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 14:00 · e9bdf43</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 14:07 · a8d0cde</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 14:00 · e9bdf43</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 14:07 · a8d0cde</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6888,6 +6888,83 @@ function ovBacktest(BT, id, name){
       The book is itself a replay of the buy-list rule, chosen on this same history, with fractional contracts and no margin. Every policy was written down before it was run and all of them are shown. Differences of a few tenths of a point are inside the model's error. Nothing here is adopted by being on this tab.</p>`;
 }
 
+// SPECULATIVE BULLISH SETUPS (Niko, 2026-12-01: "Add a speculative bullish call buying tab. I want to combine
+// ideal options, volatility pricing with our technical engine for buy setups short term swing trades. For
+// now, risk reversals with gas getting triggered and the options pricing is ideal"). One view,
+// site_spec_setups: the newest row scripts/spec_setups.py wrote. A setup is a name whose daily GasBrakesGas
+// state turned to Gas within three sessions AND whose risk reversal (own a call, sell a put) passes every
+// pricing check. The page decides nothing about either: the trigger, the contracts and the verdict arrive
+// in the row. Its one sum is the contract count for the balance typed. NOT part of the overlay, untested
+// against returns, and a sold put is an obligation to buy the shares: the page says each of those.
+let ovSpecSel = null;
+function ovSpec(SPEC, bal){
+  if(!SPEC) return "";
+  if(SPEC.error) return gapBox("The speculative setups did not load.", `A failed read (${esc(SPEC.error)}); nothing can be said about tonight's setups here.`);
+  const row = SPEC.row;
+  if(!row) return gapBox("No speculative setups have been stored yet.", "The nightly job writes them after the trend states and the technical engine.");
+  const P = row.payload || {}, R = P.rows || [], c = P.counts || {}, cfg = P.config || {};
+  const priced = R.filter(x => x.option);
+  if(!priced.some(x => x.ticker === ovSpecSel)) ovSpecSel = priced.length ? priced[0].ticker : null;
+  const ago = t => t.sessions_ago === 0 ? "this session" : t.sessions_ago === 1 ? "1 session ago" : `${t.sessions_ago} sessions ago`;
+  const wk = t => t.alignment === "with" ? word("gas", "ok") : t.alignment === "against" ? word("brakes", "bad") : `<span class="muted">${esc(t.weekly || "no reading")}</span>`;
+  const verdict = x => { const o = x.option;
+    if(!o) return `<span class="muted">not priced: ${esc(x.why_not_priced || "")}</span>`;
+    const fails = (o.checks || []).filter(k => !k.ok).map(k => k.name);
+    return (o.ideal ? word("<b>ideal</b>", "ok") : `<span class="muted">not ideal: ${esc(fails.join(", "))}</span>`) + (o.report_before_expiry ? ` <span class="amber">· reports before expiry</span>` : ""); };
+  const chk = (o, n) => (o.checks || []).find(k => k.name === n) || {};
+  const line = x => { const o = x.option, t = x.trigger, tech = x.tech || {}, m = x.model || {};
+    return `<tr><td><b>${esc(x.ticker)}</b>${x.held ? ` <span class="muted">held</span>` : ""}<br><span class="muted" style="font-size:var(--fs-xs)">${esc(x.company || "")}${m.grade ? " · grade " + esc(m.grade) : ""}${m.veto ? " · " + esc(String(m.veto).toLowerCase()) + " veto" : ""}</span></td>
+      <td>${ago(t)} <span class="muted">${esc(t.strength || "")}</span></td><td>${wk(t)}</td><td>${esc(String(tech.timing || "—").toLowerCase().replace(/_/g, " "))}</td>
+      <td class="r">${tech.range_pos == null ? "—" : ovPct(tech.range_pos, 0)}</td>
+      ${o ? `<td>${ovDate(o.expiry)}</td><td class="r">${usd(o.put.strike)} / ${usd(o.call.strike)}</td><td class="r">${ovPct(o.atm_vol, 0)}</td>
+             <td class="r">${chk(o, "level").value == null ? "—" : (+chk(o, "level").value).toFixed(2) + "×"}</td><td class="r">${chk(o, "skew").value == null ? "—" : (+chk(o, "skew").value).toFixed(2) + "×"}</td>
+             <td class="r">${o.net_pct < 0 ? "credit " : ""}${ovPct(Math.abs(o.net_pct), 2)}</td>` : `<td colspan="6"></td>`}
+      <td>${verdict(x)}</td></tr>`; };
+  let detail = "";
+  const x = priced.find(v => v.ticker === ovSpecSel);
+  if(x){
+    const o = x.option, share = cfg.assignment_share ?? 0.02, per = o.assignment_notional;
+    const n = Math.floor(bal * share / per + 1e-9);
+    const legs = [{action: "buy", kind: "call", strike: o.call.strike, below: -o.call.from_close, contract: o.call.contract, vol: o.call.vol, price: o.call.price, open_interest: o.call.open_interest},
+                  {action: "sell", kind: "put", strike: o.put.strike, below: -o.put.from_close, contract: o.put.contract, vol: o.put.vol, price: o.put.price, open_interest: o.put.open_interest}];
+    detail = `<h4 style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line)">How it works <span class="muted" style="font-weight:400">the stock held outright against the risk reversal, at expiry:</span>
+        <select id="ovSpecPick" aria-label="Setup to draw" style="font:inherit;margin-left:6px;padding:4px 8px;border-radius:var(--r-sm);border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text)">${priced.map(v => `<option${v.ticker === ovSpecSel ? " selected" : ""}>${esc(v.ticker)}</option>`).join("")}</select></h4>
+      ${ovPayoff(o.curve, {title: `${x.ticker}: holding the shares against the risk reversal`, a: "Holding the shares", b: "The risk reversal", x: `${x.ticker} by expiry`,
+                            marks: [{x: o.put.from_close, label: "short put"}, {x: o.call.from_close, label: "long call"}]})}
+      <p class="muted" style="margin:4px 0 0;font-size:var(--fs-sm)">${esc(x.ticker)} at ${usd(x.price, 2)}. Flat between the strikes: nothing is made or lost there beyond what the pair ${o.net < 0 ? "paid" : "cost"} to open.
+        Above ${usd(o.call.strike)} (${ovPct(o.gain_from)} higher) it gains with the stock. Below ${usd(o.put.strike)} (${ovPct(o.loss_from)} lower) the put is assigned and it loses with the stock, share for share.</p>
+      <h4 style="margin-top:16px">${esc(x.ticker)} <span class="muted" style="font-weight:400">${esc(x.company || "")} · ${o.dte} days to expiry</span></h4>
+      ${ovTicket(x.ticker, {legs, expiry: o.expiry}, {n}, "risk reversal")}
+      <p class="muted" style="margin:6px 0 0;font-size:var(--fs-sm)"><b style="color:var(--text)">Sized on what assignment would cost.</b> One contract obliges the account to buy 100 shares at ${usd(o.put.strike)}: ${usd(per)}.
+        ${usd(bal)} × ${ovPct(share, 0)} (a starter position) = ${usd(bal * share)} · ÷ ${usd(per)} = ${(bal * share / per).toFixed(2)}, rounded down to <b style="color:var(--text)">${n}</b>.
+        ${n < 1 ? `<span class="amber">One contract's assignment would be ${ovPct(per / bal, 1)} of this account, over a starter position, so none.</span>` : ""}</p>
+      <div class="kvs" style="margin-top:10px">${ovKv(o.net < 0 ? "Credit to open" : "Cost to open", n < 1 ? usd(Math.abs(o.net) * 100) + " a contract" : usd(Math.abs(o.net) * 100 * n))}
+        ${ovKv("Gains above", `${usd(o.call.strike)} <span class="muted" style="font-weight:400">${ovPct(o.gain_from)} higher</span>`)}${ovKv("Takes the stock below", `${usd(o.put.strike)} <span class="muted" style="font-weight:400">${ovPct(o.loss_from)} lower</span>`)}
+        ${ovKv("A share costs, if assigned", usd(o.cost_if_assigned, 2))}${ovKv("Shares if assigned", n < 1 ? "—" : `${n * 100} <span class="muted" style="font-weight:400">${usd(n * per)}, ${ovPct(n * per / bal, 1)} of the account</span>`)}
+        ${ovKv("Next report", x.next_report ? ovDate(x.next_report) + (o.report_before_expiry ? ` <span class="amber" style="font-weight:400">before expiry</span>` : "") : `<span class="muted" style="font-weight:400">no date published</span>`)}</div>
+      <h4 style="margin-top:16px">Is the pricing ideal? <span class="muted" style="font-weight:400">every check has to hold</span></h4>
+      <ul class="list">${(o.checks || []).map(k => `<li>${word(k.ok ? "holds" : "does not hold", k.ok ? "ok" : "bad")} · ${esc(k.text)}</li>`).join("")}</ul>
+      <h4 style="margin-top:16px">What else the model says about it</h4>
+      <div class="kvs">${ovKv("Trend state", `Gas since ${esc(x.trigger.since)}, from ${esc(x.trigger.from || "—")}`)}${ovKv("Weekly state", esc(x.trigger.weekly || "no reading"))}
+        ${ovKv("Timing", esc(String((x.tech || {}).timing || "—").toLowerCase().replace(/_/g, " ")))}${ovKv("In its 1-week range", (x.tech || {}).range_pos == null ? "—" : ovPct(x.tech.range_pos, 0))}
+        ${ovKv("RSI", (x.tech || {}).rsi == null ? "—" : (+x.tech.rsi).toFixed(0))}${ovKv("Grade", esc((x.model || {}).grade || "—"))}
+        ${ovKv("Buy list", esc(String((x.model || {}).list_action || "—").toLowerCase().replace(/_/g, " ")))}${ovKv("Realised volatility, 20 / 60 sessions", `${ovPct(x.realised_20, 0)} / ${ovPct(x.realised_60, 0)}`)}</div>`;
+  }
+  return `<p style="margin:14px 0 4px">${word("<b>Speculative</b>", "warn")} <span class="muted">· single names, short-dated, apart from the overlay · session ${esc(row.as_of)}</span></p>
+    <p style="margin:6px 0 0;max-width:80ch">A setup is a name whose daily trend state turned to Gas within ${cfg.trigger_sessions ?? 3} sessions, priced as a risk reversal: own a call about a quarter of the way out of the money and pay for it by selling a put the same distance below.
+      <span class="muted">The call carries the upside. The sold put is an obligation to buy the shares at its strike, so the downside below it is the stock's own.</span></p>
+    ${(P.problems || []).length ? gapBox("Something could not be read for this session.", P.problems.join("; ")) : ""}
+    <div class="kvs" style="margin-top:12px">${ovKv("Turned to Gas", c.triggered ?? 0)}${ovKv("Weekly state also Gas", c.with_weekly ?? 0)}${ovKv("Priced on listed contracts", c.priced ?? 0)}${ovKv("Pricing ideal", c.ideal ?? 0)}</div>
+    ${R.length ? `<div class="table-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th style="min-width:170px">Name</th><th>Turned to Gas</th><th>Weekly</th><th>Timing</th><th class="r">In its 1-week range</th><th>Expiry</th>
+        <th class="r">Put / call</th><th class="r">Implied vol</th><th class="r">vs realised</th><th class="r">Put ÷ call vol</th><th class="r">Net to open</th><th>Pricing</th></tr></thead><tbody>${R.map(line).join("")}</tbody></table></div>`
+      : `<p class="muted" style="margin-top:12px">No tracked name turned to Gas in the window.</p>`}
+    ${detail}
+    <p class="note" style="margin-top:12px">Ideal pricing is this screen's own definition: at-the-money implied volatility at most ${(cfg.max_iv_over_realised ?? 1.2).toFixed(2)} times the name's 60-session realised, the put's volatility at least ${(cfg.min_put_over_call ?? 1.05).toFixed(2)} times the call's,
+      the pair costing at most ${ovPct(cfg.max_net_debit ?? 0.005, 1)} of the stock's price to open, and ${cfg.min_open_interest ?? 100} or more contracts open on each leg. Every one of those numbers is a default, and none is tested against returns.
+      Neither is the trigger: the trend state is a fitted approximation of a third-party indicator. Each leg is priced at its own implied volatility, with no bid or ask in the data, so a real fill will differ. A report before expiry is priced into the options.
+      The picture is at expiry. A sold put can be assigned early and needs margin or cash behind it. This is a screen of setups to look at; nothing here is an order.</p>`;
+}
+
 const ovKv = (k, v) => `<div class="kv"><span class="muted">${k}</span><b>${v}</b></div>`;
 function ovStatus(S, P){
   const st = esc(String(P.state || "").toLowerCase()), when = (S.states || []).map(s => String(s).toLowerCase());
@@ -6981,7 +7058,8 @@ function ovStockReplacement(P, S, bal){
     ${unread ? `<ul class="list" style="margin-top:8px">${unread}</ul>` : ""}
     <p class="note" style="margin-top:8px">Each call is the listed contract 12 to 24 months out whose delta is nearest 0.85, with enough contracts open, priced at its own implied volatility with no dividend yield: a dividend payer's call is priced a little dear here, and the dividends a call does not collect are a cost this table does not show. Delta changes as the stock moves. Holdings under 100 shares and the index fund are left out.</p>`;
 }
-function ovStrategyBody(P, id, bal, bs, BT){
+function ovStrategyBody(P, id, bal, bs, BT, SPEC){
+  if(id === "spec") return ovSpec(SPEC, bal);
   const S = {...((P.strategies || {})[id] || {}), id};
   if(!S.name){   // a row stored before the strategies were added: the put spread is still the policy's
     if(id !== "put_spread") return gapBox("This strategy is priced from tonight's run onward.", "The stored row predates it.");
@@ -7007,20 +7085,20 @@ function ovStrategiesCard(P){
        <button id="ovBalReset" class="bbtn" type="button">Use the model book (${usd(P.nav)}, beta ${(P.beta || 0).toFixed(2)})</button>
        <span id="ovBalMsg" class="muted" style="font-size:var(--fs-sm)"></span></div>
      <div class="seg" id="ovTabs" role="tablist" aria-label="Options strategies" style="margin:16px 0 0">${ids.map(id => { const S = ST[id] || {name: "Put spread", priority: P.signal === "ON"};
-       return `<button type="button" role="tab" data-ov="${id}" title="${S.priority ? "the priority tonight" : S.in_season ? "in season tonight" : "out of season tonight"}">${esc(S.name)}${S.priority ? " ★" : S.in_season ? " ●" : ""}</button>`; }).join("")}</div>
-     <div class="muted" style="font-size:var(--fs-xs);margin-top:4px">★ the priority tonight · ● in season for tonight's brake state · unmarked: out of season, priced anyway</div>
+       return `<button type="button" role="tab" data-ov="${id}" title="${S.priority ? "the priority tonight" : S.in_season ? "in season tonight" : "out of season tonight"}">${esc(S.name)}${S.priority ? " ★" : S.in_season ? " ●" : ""}</button>`; }).join("")}<button type="button" role="tab" data-ov="spec" title="speculative single-name setups, apart from the overlay" style="margin-left:10px">Speculative setups</button></div>
+     <div class="muted" style="font-size:var(--fs-xs);margin-top:4px">★ the priority tonight · ● in season for tonight's brake state · unmarked: out of season, priced anyway · Speculative setups are single names, apart from the overlay</div>
      <div id="ovSpread"></div>
      <p class="note" style="margin-top:12px">The three protection structures are sized alike and BETA-WEIGHTED: the balance times the account's beta to each instrument's own benchmark is the exposure, ${ovPct((P.policy || {}).coverage, 0)} of what is left at the brake's
        ${ovPct((P.policy || {}).brake_exposure, 0)} setting is covered, and contracts are rounded DOWN so an account is never hedged for more than that. The model book's beta is its measured one-year figure (${(P.beta || 0).toFixed(2)}); a beta typed here is taken as given.
        A bull call spread is sized on a premium budget and stock replacement on the shares held. Each leg is the listed contract nearest its target with enough contracts open, priced at that contract's own implied volatility. It is not a bid or an ask: the data carries no quotes, so a real fill will differ.
        Every picture and table is AT EXPIRY; on the way there a structure's value moves with the market and with volatility. The book is not the index: stock-specific losses are outside an index hedge. Nothing here is an order.</p>`);
 }
-function ovWireStrategies(el, P, BT){
+function ovWireStrategies(el, P, BT, SPEC){
   const inp = el.querySelector("#ovBal"), bet = el.querySelector("#ovBeta"), box = el.querySelector("#ovSpread"), msg = el.querySelector("#ovBalMsg"), reset = el.querySelector("#ovBalReset"), tabs = el.querySelector("#ovTabs");
   if(!inp || !box) return;
   const ST = P.strategies || {};
   let cur = "put_spread";
-  try{ const s = localStorage.getItem("ovStrat"); if(s && (ST[s] || s === "put_spread")) cur = s; }catch(e){}
+  try{ const s = localStorage.getItem("ovStrat"); if(s && (ST[s] || s === "put_spread" || s === "spec")) cur = s; }catch(e){}
   const num = e => +String(e ? e.value : "").replace(/[^0-9.]/g, "");
   const draw = () => {
     const v = num(inp), b = bet ? num(bet) : (P.beta || 1);
@@ -7029,10 +7107,12 @@ function ovWireStrategies(el, P, BT){
     if(msg) msg.textContent = (P.nav ? `${(v / P.nav).toFixed(2)}× the model book` : "") + (P.beta && Math.abs(b - P.beta) > 0.005 ? ` · beta ${b.toFixed(2)} against the book's ${P.beta.toFixed(2)}` : "");
     try{ localStorage.setItem("ovBalance", String(v)); localStorage.setItem("ovBeta", String(b)); localStorage.setItem("ovStrat", cur); }catch(e){}
     if(tabs) tabs.querySelectorAll("button").forEach(x => { const on = x.dataset.ov === cur; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); });
-    box.innerHTML = ovStrategyBody(P, cur, v, P.beta ? b / P.beta : 1, BT);
+    box.innerHTML = ovStrategyBody(P, cur, v, P.beta ? b / P.beta : 1, BT, SPEC);
     ovWirePayoff(box);
     const pick = box.querySelector("#ovSrPick");
     if(pick) pick.addEventListener("change", () => { ovSrSel = pick.value; draw(); });
+    const sp = box.querySelector("#ovSpecPick");
+    if(sp) sp.addEventListener("change", () => { ovSpecSel = sp.value; draw(); });
   };
   inp.addEventListener("input", draw);
   if(bet) bet.addEventListener("input", draw);
@@ -7107,7 +7187,10 @@ async function overlayTab(el){
   // the backtest rows are a second read: if it fails, the tab says so where the results would be and nothing else changes
   let BT;
   try{ BT = {rows: await q("site_overlay_backtest")}; }catch(e){ BT = {error: e.message || String(e)}; }
-  ovWireStrategies(el, P, BT);
+  // the speculative setups are a third read, apart from the overlay: a failure is said on their own sub-tab
+  let SPEC;
+  try{ SPEC = {row: (await q("site_spec_setups"))[0] || null}; }catch(e){ SPEC = {error: e.message || String(e)}; }
+  ovWireStrategies(el, P, BT, SPEC);
 }
 /* ═══ PAPER TRADING: EVERY STRATEGY, AND THE BUY-LIST RULE REPLAYED (2026-11-23) ═════════════
  * This card left the page on 2026-11-22 with the six-tab redesign, when 32 of the 43 paper books were
