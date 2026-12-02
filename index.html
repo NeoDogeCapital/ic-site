@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 21:10 · 7a534a5</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 21:36 · 2f84232</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 21:10 · 7a534a5</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 21:36 · 2f84232</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6997,7 +6997,7 @@ function ovCallBacktest(C, cfg){
       const mine = tg === "pullback" && e.days === days && Math.abs(k - delta) < 1e-9;
       return `<tr><td>${mine ? "<b>" : ""}${esc(r.trigger_label)}${mine ? "</b> <span class=\"muted\">the screen's</span>" : ""}</td><td>${esc(e.label)}</td><td class="r">${k.toFixed(2)}</td><td class="r">${Number(r.events).toLocaleString()}</td>${cell(r)}</tr>`; }).join("")).join("")).join("");
   return `<p style="margin:0 0 8px;max-width:84ch">${head} <span class="muted">${esc(prim.population_label)} · a ${delta.toFixed(2)}-delta call held to a ${days}-day expiry on modelled prices.</span></p>
-    <p style="margin:0 0 6px;max-width:84ch"><b>Did the call make money?</b> It cost ${sp(prim.premium).replace("+", "")} of the stock's price on average and averaged ${sp(prim.after)} after that cost (t ${tt(prim.after_t)} against zero), ${pc0(prim.return_on_premium)} on the premium paid across every entry.
+    <p style="margin:0 0 6px;max-width:84ch"><b>Did the call make money?</b> It cost ${sp(prim.premium).replace("+", "")} of the stock's price on average and averaged ${sp(prim.after)} after that cost across every entry${prim.after_by_date == null ? ` (t ${tt(prim.after_t)} against zero)` : ` (${sp(prim.after_by_date)} with each date counted once, t ${tt(prim.after_t)} against zero)`}, ${pc0(prim.return_on_premium)} on the premium paid.
       It ended with a gain on <b>${pct(prim.made_money_after)}</b> of entries, so about ${pct(1 - prim.made_money_after)} of the calls lost some or all of their premium and a few large gains carried the average.
       ${primDear ? `With ${pct(dear)} of the premium paid to open: ${sp(primDear.after)} (t ${tt(primDear.after_t)}).` : ""}
       The same call bought on an ordinary session of the same names averaged ${sp(prim.ordinary)}: on these prices a call bought without a reason loses.</p>
@@ -7006,7 +7006,7 @@ function ovCallBacktest(C, cfg){
     <p style="margin:10px 0 4px;max-width:84ch"><b>Every call tested on these names</b> <span class="muted">no trading cost · the call's average is after its premium, with its t against zero · the difference is from the same call on an ordinary session, with its t · bold where a t reaches 2</span></p>
     <div class="table-wrap"><table class="tbl"><thead><tr><th>Trigger</th><th>Expiry</th><th class="r">Delta</th><th class="r">Entries</th><th class="r">Premium, of the price</th><th class="r">The call, after its premium</th><th class="r">On the premium</th><th class="r">Ended with a gain</th><th class="r">Ordinary session</th><th class="r">Difference</th></tr></thead><tbody>${grid}</tbody></table></div>
     ${C.primary_note ? `<p class="muted" style="margin:6px 0 8px;max-width:84ch;font-size:var(--fs-sm)">${esc("The primary row: " + C.primary_note + ".")}</p>` : ""}
-    <p class="note" data-nofold style="margin:0 0 8px;max-width:84ch"><b>What this cannot know.</b> ${esc((C.cannot_know || "").replace(/^./, c => c.toUpperCase()))}. Real implied volatility usually jumps faster after a sharp fall than the model's 60-session figure does, so a real call bought after a pullback has probably cost more than these.</p>
+    <p class="note" data-nofold style="margin:0 0 8px;max-width:84ch"><b>What this cannot know.</b> ${esc((C.cannot_know || "").replace(/^./, c => c.toUpperCase()))}.</p>
     <details class="howto" style="margin:0 0 10px"><summary>Every row that was run · ${C.rows.length} rows, declared before the run</summary>
       <div class="table-wrap" style="margin-top:8px"><table class="tbl"><thead><tr><th>Trigger and names</th><th>Expiry</th><th class="r">Delta</th><th class="r">Cost</th><th class="r">Entries</th><th class="r">Premium</th><th class="r">The call</th><th class="r">On the premium</th><th class="r">Gain</th><th class="r">Ordinary</th><th class="r">Difference</th><th>By the rule</th></tr></thead>
         <tbody>${C.rows.map(r => `<tr><td>${r.primary ? "<b>" : ""}${esc(r.trigger_label)}${r.primary ? "</b>" : ""}<br><span class="muted" style="font-size:var(--fs-xs)">${esc(r.population_label)}</span></td><td>${esc(r.expiry_label)}</td><td class="r">${(+r.delta).toFixed(2)}</td><td class="r">${r.cost ? pct(r.cost) : "none"}</td><td class="r">${Number(r.events).toLocaleString()}</td>${cell(r).replace(/<td class="r">[^<]*<\/td>$/, m => m)}<td>${esc(String(r.verdict).replace(/_/g, " ").toLowerCase())}</td></tr>`).join("")}</tbody></table></div>
@@ -7096,6 +7096,59 @@ function ovSetupsBacktest(A, cfg, T){
         <th class="r">21 sessions</th><th class="r">31 sessions</th><th>Verdict</th><th class="r">Whole screen, ${H} sessions</th></tr></thead><tbody>${A.rows.map(row).join("")}</tbody></table></div>
       <p class="note" style="margin-top:8px">Each figure is the name's return over the S&P 500 after the signal, less the same on an ordinary session of the same names, entered at the next close. ${esc(A.verdict_rule ? "The verdict rule, written before the run: " + A.verdict_rule + "." : "")}
         The names are ${esc(A.universe || "")}. Not replayed, so not tested: ${Object.keys(A.not_replayed || {}).map(c => esc(c.toLowerCase().replace(/_/g, " "))).join(", ")}. Run ${esc(A.run || "")}.</p></details>`;
+}
+// THE SAME SIGNALS JUDGED AS THE TRIGGER FOR A BOUGHT CALL (Niko, 2026-12-02: "now that i clarified it's call's only,
+// rerun the backtest of what technical setups in our model have displayed edge"). research/bt_spec_setups_calls.py
+// stores one row a code with both readings on four populations and two calls. The page judges nothing: the
+// verdicts, the counts, the candidates and the list of codes whose call made money all arrive in the row.
+function ovSetupsCallBacktest(A, cfg){
+  if(!A || !A.rows) return "";
+  const sp = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(2) + "%";
+  const tt = v => v == null || isNaN(v) ? "—" : (v < 0 ? "−" : "") + Math.abs(+v).toFixed(1);
+  const pct = v => v == null ? "—" : Math.round(v * 100) + "%";
+  const k = A.counts || {}, pop = (A.primary || {}).population || "G", K = (+((A.primary || {}).delta ?? 0.25)).toFixed(2);
+  const K2 = (A.deltas || []).map(d => (+d).toFixed(2)).find(d => d !== K);
+  const live = new Set((cfg || {}).event_triggers || []), cand = new Set(A.candidates || []), made = new Set(A.made_money || []);
+  const ord = (A.ordinary || {})[pop + ":" + K] || {}, per = A.periods || ["First part", "Second part"];
+  const at = (r, p, d) => ((r[p] || {})[d]) || {};
+  const name = c => { const r = A.rows.find(x => x.code === c) || {}; return esc(r.title || c); };
+  const vw = v => v === "PREDICTIVE" ? word("predictive", "ok") : v === "SUGGESTIVE" ? word("suggestive", "warn") : v === "TOO_FEW" ? `<span class="muted">too few</span>` : `<span class="muted">not shown</span>`;
+  const b2 = (v, t) => `${Math.abs(t || 0) >= 2 ? "<b>" : ""}${sp(v)}${Math.abs(t || 0) >= 2 ? "</b>" : ""} <span class="muted">${tt(t)}</span>`;
+  const isLive = c => c === "PULLBACK_ENTERED" || live.has(c);
+  const row = r => { const g = at(r, pop, K), g2 = K2 ? at(r, pop, K2) : {};
+    return `<tr><td>${cand.has(r.code) || isLive(r.code) ? "<b>" : ""}${esc(r.title || r.code)}${cand.has(r.code) || isLive(r.code) ? "</b>" : ""}${isLive(r.code) ? ` ${word("a trigger here", "ok")}` : ""}
+        <br><span class="muted" style="font-size:var(--fs-xs)">${esc(r.code)} · the registry calls it a ${esc(r.kind)}</span></td>
+      <td class="r">${Number(g.events || 0).toLocaleString()}</td>
+      <td class="r">${g.premium == null ? "—" : sp(g.premium).replace("+", "")}${g.premium_vs_ordinary == null ? "" : ` <span class="muted">${(+g.premium_vs_ordinary).toFixed(2)}×</span>`}</td>
+      <td class="r">${sp(g.after)}</td><td class="r">${b2(g.after_by_date, g.after_t)}</td><td class="r">${sp(g.after_dear)}</td><td class="r">${pct(g.made_money_after)}</td>
+      <td class="r">${b2(g.diff, g.t)}</td><td class="r">${sp(g.diff_first)}</td><td class="r">${sp(g.diff_second)}</td>
+      <td class="r">${b2(g.stock_diff, g.stock_t)}</td>${K2 ? `<td class="r">${b2(g2.diff, g2.t)}</td>` : ""}
+      <td>${g.verdict === "PREDICTIVE" || g.verdict === "SUGGESTIVE" ? vw(g.verdict) + ((g.diff || 0) > 0 ? "" : ` <span class="muted">negative</span>`) : vw(g.verdict)}</td></tr>`; };
+  const head = `<thead><tr><th style="min-width:230px">Signal</th><th class="r">Entries</th><th class="r">Premium <span class="muted" style="font-weight:400">× ordinary</span></th><th class="r">The call after its premium, every entry</th><th class="r">Each date once</th>
+      <th class="r">With ${pct(A.dear ?? 0.08)} paid to open</th><th class="r">Ended with a gain</th><th class="r">Difference</th><th class="r">${esc(per[0])}</th><th class="r">${esc(per[1])}</th>
+      <th class="r">The stock: difference</th>${K2 ? `<th class="r">${K2}-delta call: difference</th>` : ""}<th>Verdict</th></tr></thead>`;
+  // what is in view: the screen's own triggers, anything that passed either way, and any code whose call made money
+  const shown = A.rows.filter(r => isLive(r.code) || cand.has(r.code) || made.has(r.code) || ["PREDICTIVE", "SUGGESTIVE"].includes(at(r, pop, K).verdict));
+  const cov = (A.coverage || {})[pop] || {};
+  const neg = A.rows.filter(r => ["PREDICTIVE", "SUGGESTIVE"].includes(at(r, pop, K).verdict) && (at(r, pop, K).diff || 0) < 0);
+  const many = A.rows.filter(r => at(r, pop, K).verdict !== "TOO_FEW" && Math.abs(at(r, pop, K).t || 0) >= (A.many_tests_t ?? 3.3));
+  return `<h4 style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line)">Every technical signal, judged as the trigger for a bought call <span class="muted" style="font-weight:400">${k.codes ?? A.rows.length} codes · ${esc(A.from)} to ${esc(A.to)} · ${Number(A.names).toLocaleString()} names</span></h4>
+    <p style="margin:6px 0 8px;max-width:84ch">${word(`<b>${k.candidates ?? 0} of ${k.judged ?? A.rows.length} passed.</b>`, (k.candidates || 0) ? "warn" : "bad")} Every signal the technical engines emit that can be replayed from a name's own bars was run as the trigger for the screen's own call
+      (a ${K}-delta call bought at the next close, a ${A.days}-day expiry, held to expiry on modelled prices) on ${esc((A.primary || {}).population_label || "")}.
+      Judged on what the signal added over the same call bought on the same dates across those names: ${k.abs_t_2 ?? "—"} reached a t of 2 or more, and about ${Math.round(k.expected_by_luck || 0)} would by luck alone;
+      ${k.clear_many_tests ?? 0} clear${(k.clear_many_tests ?? 0) === 1 ? "s" : ""} the stricter bar for this many tests (a t of ${A.many_tests_t ?? 3.3})${many.length ? `: ${many.map(r => esc(r.title || r.code) + ((at(r, pop, K).diff || 0) < 0 ? " (negative)" : "")).join(", ")}` : ""}.
+      ${(A.candidates || []).length ? `Passed, positive, with the call averaging a gain after its premium: <b>${(A.candidates || []).map(name).join(", ")}</b>.` : "None passed positive with the call averaging a gain after its premium."}
+      ${neg.length ? `Passed negative (the call did worse after it than on an ordinary session): ${neg.map(r => esc(r.title || r.code)).join(", ")}.` : ""}
+      ${k.too_few ? `<span class="muted">${k.too_few} fired too rarely on these names for a verdict (under ${A.min_events} entries).</span>` : ""}</p>
+    <p style="margin:0 0 8px;max-width:84ch"><b>Whether the call made money is a second question.</b> ${(A.made_money || []).length ? `${(A.made_money || []).length === 1 ? "One signal's call" : (A.made_money || []).length + " signals' calls"} averaged a gain after the premium with a t of 2 or more against zero: ${(A.made_money || []).map(name).join(", ")}.` : "No signal's call averaged a gain after the premium with a t of 2 or more against zero."}
+      <span class="muted">The same call bought on an ordinary session of these names cost ${sp(ord.premium).replace("+", "")} of the stock's price, averaged ${sp(ord.mean)} after that and ended with a gain on ${pct(ord.made_money)} of entries, so a signal can beat an ordinary session and its call can still lose.</span></p>
+    ${shown.length ? `<div class="table-wrap"><table class="tbl">${head}<tbody>${shown.map(row).join("")}</tbody></table></div>
+      <p class="muted" style="margin:6px 0 8px;font-size:var(--fs-sm);max-width:90ch">In view: this screen's own triggers, every signal that passed in either direction, and every signal whose call made money. Results are a share of the stock's price at the entry; the small figure beside a result is its t; bold where it reaches 2. "Every entry" counts each entry once; "each date once" is the average the t tests, and the two differ where a signal's entries cluster on a few dates. "× ordinary" is the premium paid after the signal against the premium on an ordinary session.</p>` : ""}
+    <p class="note" data-nofold style="margin:0 0 8px;max-width:84ch"><b>What this cannot know.</b> ${esc((A.cannot_know || "").replace(/^./, c => c.toUpperCase()))}. This run needs full daily bars, which ${cov.with_bars == null ? "a part" : Math.round(cov.with_bars) + " of " + Math.round(cov.members)} of these names a day have in the research cache.</p>
+    <details class="howto"><summary>All ${A.rows.length} signals, by what each added to the call</summary>
+      <div class="table-wrap" style="margin-top:8px"><table class="tbl">${head}<tbody>${A.rows.map(row).join("")}</tbody></table></div>
+      <p class="note" style="margin-top:8px">${esc(A.verdict_rule ? "The verdict rule, written before the run: " + A.verdict_rule + "." : "")} ${esc(A.candidate_rule ? "A candidate: " + A.candidate_rule + "." : "")}
+        ${esc(A.model || "")}. The names are ${esc(A.universe || "")}. Not replayed, so not tested: ${Object.keys(A.not_replayed || {}).map(c => esc(c.toLowerCase().replace(/_/g, " "))).join(", ")}. Run ${esc(A.run || "")}.</p></details>`;
 }
 // the trigger's own words, for a row and for the drawer
 const ovTrigName = k => !k ? "—" : k.kind === "pullback" ? "Pullback" : k.kind === "event" ? (k.code === "BREAKDOWN_55D_VOLUME" ? "Breakdown on volume" : (k.label || k.code)) : "Turned to Gas";
@@ -7234,7 +7287,8 @@ function ovSpec(SPEC, bal){
         ${P.also_in_state.map(v => `<b style="color:var(--text)">${esc(v.ticker)}</b> RSI ${(+v.rsi).toFixed(0)}, ${ovPct(v.dist_sma200, 0)} above its 200-day${v.held ? ", held" : ""}${v.on_list ? ", on the buy list" : ""}`).join(" · ")}.</p>` : ""}
     ${detail}
     ${call ? ovTriggerBacktest(P.trigger_backtest, P.trigger_backtest_previous, P.expiry_backtest, cfg, P.call_backtest || null) : ovTriggerBacktest(P.trigger_backtest, P.trigger_backtest_previous, P.expiry_backtest, cfg)}
-    ${ovSetupsBacktest(P.setups_backtest, cfg, P.trigger_backtest)}
+    ${call && P.setups_call_backtest ? ovSetupsCallBacktest(P.setups_call_backtest, cfg) + `<details class="howto" style="margin-top:10px"><summary>The same signals judged on the stock's return, the morning's run</summary>${ovSetupsBacktest(P.setups_backtest, cfg, P.trigger_backtest)}</details>`
+      : ovSetupsBacktest(P.setups_backtest, cfg, P.trigger_backtest)}
     <p class="note" style="margin-top:12px">${call
       ? `Ideal pricing is this screen's own definition, and for a bought call it is two things: at-the-money implied volatility at most ${(cfg.max_iv_over_realised ?? 1.2).toFixed(2)} times the name's 60-session realised (what is bought is volatility), and a liquid call (open interest and how often it trades; the levels are under each setup). The premium is stated, not judged.`
       : `Ideal pricing is this screen's own definition: at-the-money implied volatility at most ${(cfg.max_iv_over_realised ?? 1.2).toFixed(2)} times the name's 60-session realised, the put's volatility at least ${(cfg.min_put_over_call ?? 1.05).toFixed(2)} times the call's,
