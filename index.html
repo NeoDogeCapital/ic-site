@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 20:00 · 8f812ed</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 20:13 · bbf6232</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 20:00 · 8f812ed</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 20:13 · bbf6232</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6702,9 +6702,9 @@ async function theses(el){
   el.querySelectorAll("[data-tw]").forEach(b => b.onclick = () => { thesisSel = b.dataset.tw; theses(el); });
 }
 
-/* ═══ OPTIONS OVERLAY — on or off with the brake, five strategies with their contracts, what they cost (2026-12-01) ═══
-// Later the same day: five strategy sub-tabs (put spread, collar, put spread collar, bull call spread, stock
-// replacement), a payoff picture for each, and Frinz's daily memo. All of it arrives in the same row.
+/* ═══ OPTIONS OVERLAY — on or off with the brake, the strategies with their contracts, what they cost (2026-12-01) ═══
+// Later the same day: strategy sub-tabs (four since 2026-12-02, when the long put replaced the collar and
+// the put spread collar: put spread, long put, bull call spread, stock replacement), a payoff picture for each, and Frinz's daily memo. All of it arrives in the same row.
 // Niko: "add a tab to the model that shows options pricing and identify exact strike's and put spread's
 // we'd use ... I want the MFI to integrate with this to tell us when we should have the these put spreads
 // on and shouldn't. I also want to see pricing in terms of affordability ... hand in hand with the regime".
@@ -6747,7 +6747,7 @@ function ovSignalCard(row, P){
 // ── THE STRATEGIES, EACH SIZED FOR AN ACCOUNT ────────────────────────────────────────────────────
 // Niko, 2026-12-01: "add tabs for the other options strategies we initially discussed. Put spreads are going
 // to continue to be the priority when MFI hits brakes" and "add a visual representation of each strategy on
-// how it'd work". Five sub-tabs, one a strategy of the whitepaper's section 5, each priced every night
+// how it'd work". One sub-tab a strategy of the whitepaper's section 5, each priced every night
 // whatever the brake reads: what it is, a picture of the book at expiry with and without it, the exact
 // contracts leg by leg, and whether tonight's brake state is one the framework uses it in.
 // The nightly row sizes each structure for the model book. For another balance the page does one thing:
@@ -6757,7 +6757,7 @@ function ovSignalCard(row, P){
 // BETA-WEIGHTED where the row says so (`sized_on` beta: the three protection structures): `bs` is the
 // account's beta to the S&P 500 over the model book's. A bull call spread is bought with a premium
 // budget and stock replacement follows the shares held, so neither moves with the beta typed.
-const OV_ORDER = ["put_spread", "collar", "put_spread_collar", "bull_call_spread", "stock_replacement"];
+const OV_ORDER = ["put_spread", "long_put", "bull_call_spread", "stock_replacement"];
 const OV_LEG = {put: {buy: "long put", sell: "short put"}, call: {buy: "long call", sell: "short call"}};
 let ovSrSel = null;
 
@@ -6787,7 +6787,7 @@ function ovTicket(k, x, z, name){
       <td class="r">${z.n < 1 ? "—" : (buy ? "pay " : "receive ") + usd(Math.abs(tot))}</td>
       <td class="r">${ovPct(l.vol)}</td><td class="r">${l.open_interest == null ? "—" : Number(l.open_interest).toLocaleString()}</td></tr>`; }).join("");
   return `<div class="table-wrap"><table class="tbl"><thead><tr><th>Action</th><th class="r">Contracts</th><th>Contract</th><th class="r">Strike, from the close</th><th class="r">Price of one contract</th><th class="r">Leg total</th><th class="r">Implied volatility</th><th class="r">Open interest</th></tr></thead>
-    <tbody>${rows}<tr><td colspan="5"><b>${net >= 0 ? "Net cost" : "Net credit"} of the ${esc(name.toLowerCase())}</b> <span class="muted">${z.n} of each leg</span></td><td class="r"><b>${z.n < 1 ? "—" : (net >= 0 ? "pay " : "receive ") + usd(Math.abs(net))}</b></td><td colspan="2"></td></tr></tbody></table></div>`;
+    <tbody>${rows}<tr><td colspan="5"><b>${net >= 0 ? "Net cost" : "Net credit"} of the ${esc(name.toLowerCase())}</b> <span class="muted">${L.length === 1 ? z.n + (z.n === 1 ? " contract" : " contracts") : z.n + " of each leg"}</span></td><td class="r"><b>${z.n < 1 ? "—" : (net >= 0 ? "pay " : "receive ") + usd(Math.abs(net))}</b></td><td colspan="2"></td></tr></tbody></table></div>`;
 }
 
 // THE PICTURE. The book's return at expiry across market moves, alone and with the structure. The row
@@ -6933,22 +6933,37 @@ function ovExpiryBacktest(E, cfg, T){
   const older = days.slice(1).map(d => at(d, 0).find(same)).filter(Boolean);
   const dear = E.costs && E.costs.length ? Math.max(...E.costs) : null, primDear = dear ? at(days[0], dear).find(same) : null;
   const pc = v => v == null ? "—" : Math.round(v * 100) + "%";
-  const M = (E.marks || []).length && E.marks_of && E.marks_of.days === prim.days ? E.marks : [];
+  const mk = m => ({days: m.days ?? (E.marks_of || {}).days, trigger: m.trigger ?? "pullback", population: m.population ?? prim.population});
+  const M = (E.marks || []).filter(m => { const k = mk(m); return k.days === prim.days && k.trigger === prim.trigger && k.population === prim.population; });
+  // EVERY EXPIRY TESTED, for the names the screen reads: one row an expiry, one group of columns a trigger
+  const mine = E.rows.filter(r => Math.abs(r.cost) < 1e-9 && r.population === prim.population);
+  const trigs = [...new Set(mine.map(r => r.trigger))], allDays = [...new Set(mine.map(r => r.days))].sort((a, b) => a - b);
+  const m10 = (d, t) => (E.marks || []).find(m => { const k = mk(m); return k.days === d && k.trigger === t && k.population === prim.population && m.sessions === 10; });
+  const dt = (v, t) => v == null ? "—" : `${Math.abs(t || 0) >= 2 ? "<b>" : ""}${sp(v)}${Math.abs(t || 0) >= 2 ? "</b>" : ""} <span class="muted">${tt(t)}</span>`;
+  const byExpiry = allDays.length > 1 ? `<p style="margin:10px 0 4px;max-width:80ch"><b>Every expiry tested</b> <span class="muted">${esc(prim.population_label)} · difference from an ordinary session, with its t · bold where the t reaches 2</span></p>
+    <div class="table-wrap"><table class="tbl"><thead><tr><th rowspan="2">Expiry</th><th rowspan="2" class="r">Sessions</th>${trigs.map(t => `<th colspan="3" style="text-align:center;border-left:1px solid var(--line)">After ${esc((mine.find(r => r.trigger === t) || {}).trigger_label || t)}</th>`).join("")}</tr>
+      <tr>${trigs.map(() => `<th class="r" style="border-left:1px solid var(--line)">Pair, to expiry</th><th class="r">Stock</th><th class="r">Pair at 10 sessions</th>`).join("")}</tr></thead>
+      <tbody>${allDays.map(d => { const any = mine.find(r => r.days === d); return `<tr><td style="white-space:nowrap">${d === prim.days ? "<b>" : ""}${esc(any.expiry_label)}${d === prim.days ? "</b> <span class=\"muted\">the screen's</span>" : ""}</td><td class="r">${any.sessions}</td>${trigs.map(t => { const r = mine.find(x => x.days === d && x.trigger === t), m = m10(d, t); return r ? `<td class="r" style="white-space:nowrap;border-left:1px solid var(--line)">${dt(r.diff, r.t)}</td><td class="r" style="white-space:nowrap">${dt(r.stock_diff, r.stock_t)}</td><td class="r" style="white-space:nowrap">${m ? dt(m.diff, m.t) : r.sessions <= 10 ? `<span class="muted">is its expiry</span>` : "—"}</td>` : `<td colspan="3"></td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div>
+    <p class="note" style="margin:6px 0 10px;max-width:84ch">${(() => { const pass = mine.filter(r => Math.abs(r.t || 0) >= 2), n = allDays.length * trigs.length;
+        const tens = trigs.map(t => allDays.map(d => m10(d, t)).filter(Boolean).map(m => m.diff)).filter(v => v.length > 1);
+        const flat = tens.length && tens.every(v => Math.max(...v) - Math.min(...v) < 0.001);
+        return `Held to expiry, ${pass.length} of ${n} cells reach a t of 2${pass.length ? ` (${pass.map(r => esc(r.trigger_label) + ", " + esc(r.expiry_label)).join("; ")})` : ""}; about ${Math.max(1, Math.round(n * 0.05))} would by luck.${flat ? " Marked on the model after 10 sessions a pair is ahead by about the same amount whatever its expiry: the expiry sets what the pair costs and how it trades, not how long the trigger's difference lasts." : ""}`; })()}</p>` : "";
   const lead = outlasts
     ? `The pair expires in about ${prim.days} days, ${prim.sessions} sessions; the trigger's own difference showed at ${shown.join(" and ")} sessions and not after. Over those ${prim.sessions} sessions the stock after ${esc(prim.trigger_label)} did no better than on an ordinary session (${sp(prim.stock_diff)}, t ${tt(prim.stock_t)}). Held to expiry on modelled prices the pair returned ${sp(prim.diff)} of the stock's price more than the same pair opened on an ordinary session (t ${tt(prim.t)}; ${sp(prim.diff_first)} in ${esc(per[0])} and ${sp(prim.diff_second)} in ${esc(per[1])}): ${vWord}. With the stock no different, that is not the trigger's direction: a model that prices options off recent volatility strikes a pair further away and sells its put for more after a fall, and no real price checks that.`
     : `The pair expires in about ${prim.days} days, the ${prim.sessions} sessions the difference was measured over. Held to that expiry on modelled prices, the pair after ${esc(prim.trigger_label)} returned ${sp(prim.diff)} of the stock's price more than the same pair opened on an ordinary session (t ${tt(prim.t)}; ${sp(prim.diff_first)} in ${esc(per[0])} and ${sp(prim.diff_second)} in ${esc(per[1])}): ${vWord}. The stock itself: ${sp(prim.stock_diff)} (t ${tt(prim.stock_t)}).`;
   return `<p style="margin:0 0 8px;max-width:80ch">${head} ${lead}</p>
     ${M.length ? `<p style="margin:0 0 8px;max-width:80ch"><b>The same pair, looked at earlier.</b> Marked on the model, not at a price it could be closed at: ${M.map(m => `after ${m.sessions} sessions ${sp(m.diff)} ahead of an ordinary session's pair (t ${tt(m.t)})`).join("; ")}. ${M[0] && Math.abs(M[0].t || 0) >= 2 && M.slice(1).every(m => Math.abs(m.t || 0) < 2) ? `What there is sits in the first ${M[0].sessions} sessions; the longer expiry gives it room and adds nothing after.` : ""}</p>` : ""}
-    ${older.length ? `<p class="muted" style="margin:0 0 8px;max-width:80ch;font-size:var(--fs-sm)">The same trigger and names at the other expiries tested, held to expiry: ${older.map(r => `${esc(r.expiry_label)} ${sp(r.diff)} (t ${tt(r.t)}), ${r.verdict.replace(/_/g, " ").toLowerCase()}`).join("; ")}.${others.length ? ` Other rows at ${esc(prim.expiry_label)}: ${others.map(r => `${esc(r.trigger_label)}, ${esc(r.population_label)}, ${sp(r.diff)} (t ${tt(r.t)})`).join("; ")}.` : ""} ${esc(E.primary_note ? "The primary row: " + E.primary_note + "." : "")}</p>` : ""}
+    ${byExpiry}
+    ${E.primary_note ? `<p class="muted" style="margin:0 0 8px;max-width:80ch;font-size:var(--fs-sm)">${esc("The primary row: " + E.primary_note + ".")}</p>` : ""}
     <p class="note" style="margin:0 0 8px;max-width:84ch">The pair made money on ${pc(prim.made_money_after)} of these entries and on ${pc(prim.made_money_ordinary)} of ordinary sessions: mostly the credit it opens for when the stock finishes between the strikes, not the trigger.${primDear ? ` With ${pc(dear)} of each leg's price paid to open, ${pc(primDear.made_money_after)} and ${pc(primDear.made_money_ordinary)}.` : ""} The worst tenth of entries lost ${sp(prim.worst_tenth).replace("−", "")} of the stock's price on average: the sold put. ${esc(E.cannot_know ? "What this cannot know: " + E.cannot_know + "." : "")}</p>
     <details class="howto" style="margin:0 0 10px"><summary>The pair at each expiry, each trigger and each trading cost · ${E.rows.length} rows, declared before the run</summary>
       <div class="table-wrap" style="margin-top:8px"><table class="tbl"><thead><tr><th>Trigger and names</th><th>Expiry</th><th class="r">Cost, each leg</th><th class="r">Events</th><th class="r">The pair <span class="muted" style="font-weight:400">mean · made money</span></th><th class="r">Worst tenth</th><th class="r">Ordinary session <span class="muted" style="font-weight:400">mean · made money</span></th><th class="r">Difference <span class="muted" style="font-weight:400">t</span></th><th class="r">${esc(per[0])} · ${esc(per[1])}</th><th class="r">The stock <span class="muted" style="font-weight:400">t</span></th><th>Verdict</th></tr></thead>
         <tbody>${E.rows.map(r => `<tr><td>${r.primary ? "<b>" : ""}${esc(r.trigger_label)}${r.primary ? "</b>" : ""}<br><span class="muted" style="font-size:var(--fs-xs)">${esc(r.population_label)}</span></td><td style="white-space:nowrap">${esc(r.expiry_label)}</td><td class="r">${r.cost ? pc(r.cost) : "none"}</td><td class="r">${Number(r.events).toLocaleString()}</td>
           <td class="r" style="white-space:nowrap">${sp(r.after)} <span class="muted">${pc(r.made_money_after)}</span></td><td class="r">${sp(r.worst_tenth)}</td><td class="r" style="white-space:nowrap">${sp(r.ordinary)} <span class="muted">${pc(r.made_money_ordinary)}</span></td>
           <td class="r" style="white-space:nowrap"><b>${sp(r.diff)}</b> <span class="muted">${tt(r.t)}</span></td><td class="r" style="white-space:nowrap">${sp(r.diff_first)} · ${sp(r.diff_second)}</td><td class="r" style="white-space:nowrap">${sp(r.stock_diff)} <span class="muted">${tt(r.stock_t)}</span></td><td>${vw(r.verdict)}</td></tr>`).join("")}</tbody></table></div>
-      ${M.length ? `<p class="muted" style="margin:10px 0 4px;font-size:var(--fs-sm)">The ${E.marks_of.days}-day pair marked on the model before expiry (${esc(E.marks_of.trigger_label)}, ${esc(E.marks_of.population_label)}):</p>
-      <div class="table-wrap"><table class="tbl"><thead><tr><th class="r">Sessions held</th><th class="r">Events</th><th class="r">The pair, mean</th><th class="r">Ordinary session, mean</th><th class="r">Difference</th><th class="r">t</th><th class="r">${esc(per[0])}</th><th class="r">${esc(per[1])}</th><th class="r">The stock</th><th class="r">t</th></tr></thead>
-        <tbody>${M.map(m => `<tr><td class="r">${m.sessions}</td><td class="r">${Number(m.events).toLocaleString()}</td><td class="r">${sp(m.after)}</td><td class="r">${sp(m.ordinary)}</td><td class="r"><b>${sp(m.diff)}</b></td><td class="r">${tt(m.t)}</td><td class="r">${sp(m.diff_first)}</td><td class="r">${sp(m.diff_second)}</td><td class="r">${sp(m.stock_diff)}</td><td class="r">${tt(m.stock_t)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      ${(E.marks || []).length ? `<p class="muted" style="margin:10px 0 4px;font-size:var(--fs-sm)">Each pair marked on the model before its expiry (a model's value, not a price it could be closed at):</p>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th>Trigger and names</th><th class="r">Expiry, days</th><th class="r">Sessions held</th><th class="r">Events</th><th class="r">The pair, mean</th><th class="r">Ordinary session, mean</th><th class="r">Difference</th><th class="r">t</th><th class="r">${esc(per[0])}</th><th class="r">${esc(per[1])}</th><th class="r">The stock</th><th class="r">t</th></tr></thead>
+        <tbody>${E.marks.map(m => `<tr><td>${esc(m.trigger_label || (E.marks_of || {}).trigger_label || "")}<br><span class="muted" style="font-size:var(--fs-xs)">${esc(m.population_label || (E.marks_of || {}).population_label || "")}</span></td><td class="r">${mk(m).days}</td><td class="r">${m.sessions}</td><td class="r">${Number(m.events).toLocaleString()}</td><td class="r">${sp(m.after)}</td><td class="r">${sp(m.ordinary)}</td><td class="r"><b>${sp(m.diff)}</b></td><td class="r">${tt(m.t)}</td><td class="r">${sp(m.diff_first)}</td><td class="r">${sp(m.diff_second)}</td><td class="r">${sp(m.stock_diff)}</td><td class="r">${tt(m.stock_t)}</td></tr>`).join("")}</tbody></table></div>` : ""}
       <p class="note" style="margin-top:6px">Value at expiry as a share of the stock's price. ${esc(E.model || "")}. ${esc(E.against || "")}. ${esc(E.from || "")} to ${esc(E.to || "")}; run ${esc(E.run || "")}.</p></details>`;
 }
 
@@ -7125,6 +7140,11 @@ function ovSpec(SPEC, bal){
     <p style="margin:6px 0 0;max-width:80ch">${pb ? `A setup is ${bl ? "a buy-list name" : "a name the model ranks in a good quality tier"} on which a tested trigger fired within ${nS} sessions: it pulled back (above its 200-day average, 14-day RSI under 35)${(cfg.event_triggers || []).includes("BREAKDOWN_55D_VOLUME") ? ", or it closed under its 55-day low on heavy volume" : ""}. That is weakness in a name the model rates, which is what tested as an edge, over about two weeks. It is`
         : `A setup is a name whose daily trend state turned to Gas within ${nS} sessions,`} priced as a risk reversal on the listed expiry nearest ${cfg.dte ?? 14} days: own a call at about a 0.25 delta and pay for it by selling a put the same distance below.
       <span class="muted">The call carries the upside. The sold put is an obligation to buy the shares at its strike, so the downside below it is the stock's own.</span></p>
+    ${(() => { const E = P.expiry_backtest, on = (cfg.event_triggers || []).includes("BREAKDOWN_55D_VOLUME"); if(!pb || !on || !E || !E.rows) return "";
+        const r = E.rows.filter(x => x.trigger === "breakdown" && x.population === (bl ? "A" : "B") && Math.abs(x.cost) < 1e-9).sort((a, b) => a.days - b.days)[0];
+        if(!r || Math.abs(r.stock_t || 0) >= 2) return "";
+        const f = v => (v > 0 ? "+" : "−") + Math.abs(v * 100).toFixed(2) + "%";
+        return `<p class="note" data-nofold style="margin:8px 0 0;max-width:84ch"><b>The volume breakdown is a trigger by choice, and on these names its own test is short of the bar:</b> the stock ${f(r.stock_diff)} over ${r.sessions} sessions against an ordinary session (t ${(+r.stock_t).toFixed(1)}; ${esc(r.population_label)}). It passed on the wider top quarter by QGS.</p>`; })()}
     ${(P.problems || []).length ? gapBox("Something could not be read for this session.", P.problems.join("; ")) : ""}
     ${fz && fz.read ? `<p class="blede" style="margin:12px 0 0"><b>Frinz on tonight's setups.</b> ${esc(fz.headline || "")} ${esc(fz.read)} <span class="muted">Open a row for its read of that name.</span></p>` : ""}
     <div class="kvs" style="margin-top:12px">${pb ? ovKv("Setups tonight", `${c.triggered ?? 0} <span class="muted" style="font-weight:400">of ${pop.names ?? "—"} ${popWord}</span>`)
@@ -7315,7 +7335,7 @@ function ovBlock(P, S, k, x, bal, bs, full, inDrawer){
   const credit = z.premium < 0;
   const facts = [ovKv("Held", `${z.n} <span class="muted" style="font-weight:400">(${z.exact.toFixed(2)}, rounded down)</span>`), ovKv("Notional", usd(z.notional)),
     ovKv(credit ? "Net credit" : "Net cost", z.n < 1 ? "—" : `${usd(Math.abs(z.premium))} <span class="muted" style="font-weight:400">${ovPct(Math.abs(z.share), 2)} of the account</span>`),
-    x.floor_from != null ? ovKv("Protection starts at a fall of", ovPct(x.floor_from)) : "",
+    x.floor_from != null ? (Math.abs(x.floor_from) < 0.005 ? ovKv("Protection starts", "at the market") : ovKv("Protection starts at a fall of", ovPct(x.floor_from))) : "",
     x.floor_from != null ? ovKv("Protection ends at a fall of", x.floor_to == null ? "no lower limit" : ovPct(x.floor_to)) : "",
     x.cap_at != null ? ovKv(S.group === "bullish" ? "Extra gain stops at a rise of" : "Gains given up above a rise of", ovPct(x.cap_at)) : "",
     ovKv("Most it can pay", z.maxPay == null ? "no cap" : usd(z.maxPay)),
@@ -7400,7 +7420,7 @@ function ovStrategiesCard(P){
   try{ const v = +localStorage.getItem("ovBalance"); if(v > 0) bal = v; const b = +localStorage.getItem("ovBeta"); if(b > 0) beta = b; }catch(e){}
   const ST = P.strategies || {}, ids = OV_ORDER.filter(id => ST[id] || id === "put_spread");
   const inp = "font:inherit;font-size:var(--fs-lg);padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text)";
-  return card("The strategies", "five structures, each priced tonight: how it works, the exact contracts, whether the brake's state calls for it, and how it backtested",
+  return card("The strategies", `${OV_ORDER.length === 4 ? "four" : OV_ORDER.length} structures, each priced tonight: how it works, the exact contracts, whether the brake's state calls for it, and how it backtested`,
     `<div style="display:flex;flex-wrap:wrap;align-items:end;gap:12px 18px">
        <label style="display:flex;flex-direction:column;gap:4px"><span class="caps">Account balance, $</span>
          <input id="ovBal" type="text" inputmode="numeric" autocomplete="off" value="${Math.round(bal).toLocaleString()}" aria-label="Account balance in dollars" style="${inp};width:190px"></label>
@@ -7412,7 +7432,7 @@ function ovStrategiesCard(P){
        return `<button type="button" role="tab" data-ov="${id}" title="${S.priority ? "the priority tonight" : S.in_season ? "in season tonight" : "out of season tonight"}">${esc(S.name)}${S.priority ? " ★" : S.in_season ? " ●" : ""}</button>`; }).join("")}<button type="button" role="tab" data-ov="spec" title="speculative single-name setups, apart from the overlay" style="margin-left:10px">Speculative setups</button></div>
      <div class="muted" style="font-size:var(--fs-xs);margin-top:4px">★ the priority tonight · ● in season for tonight's brake state · unmarked: out of season, priced anyway · Speculative setups are single names, apart from the overlay</div>
      <div id="ovSpread"></div>
-     <p class="note" style="margin-top:12px">The three protection structures are sized alike and BETA-WEIGHTED: the balance times the account's beta to each instrument's own benchmark is the exposure, ${ovPct((P.policy || {}).coverage, 0)} of what is left at the brake's
+     <p class="note" style="margin-top:12px">The protection structures (the put spread and the long put) are sized alike and BETA-WEIGHTED: the balance times the account's beta to each instrument's own benchmark is the exposure, ${ovPct((P.policy || {}).coverage, 0)} of what is left at the brake's
        ${ovPct((P.policy || {}).brake_exposure, 0)} setting is covered, and contracts are rounded DOWN so an account is never hedged for more than that. The model book's beta is its measured one-year figure (${(P.beta || 0).toFixed(2)}); a beta typed here is taken as given.
        A bull call spread is sized on a premium budget and stock replacement on the shares held. Each leg is the listed contract nearest its target with enough contracts open, priced at that contract's own implied volatility. It is not a bid or an ask: the data carries no quotes, so a real fill will differ.
        Every picture and table is AT EXPIRY; on the way there a structure's value moves with the market and with volatility. The book is not the index: stock-specific losses are outside an index hedge. Nothing here is an order.</p>`);
@@ -7491,7 +7511,7 @@ function optionsNote(row, anchor){
       <h3>${esc(b.headline || "")}</h3></div></div>
     ${earlier ? `<div class="note" style="margin-bottom:10px">This is the ${esc(row.as_of)} session's memo. The one for ${esc(anchor)} is written after the close.</div>` : ""}
     ${b.best_application ? `<p class="blede" style="margin:0 0 12px"><b>Best application tonight.</b> ${esc(b.best_application)}</p>` : ""}
-    <div class="bgrid">${para("What options cost", b.pricing)}${para("Put spread", b.put_spread)}${para("Collar", b.collar)}${para("Put spread collar", b.put_spread_collar)}
+    <div class="bgrid">${para("What options cost", b.pricing)}${para("Put spread", b.put_spread)}${para("Long put", b.long_put)}${b.collar ? para("Collar", b.collar) : ""}${b.put_spread_collar ? para("Put spread collar", b.put_spread_collar) : ""}
       ${para("Bull call spread", b.bull_call_spread)}${para("Stock replacement", b.stock_replacement)}${para("The signal and the spread", b.signal)}${para("How the structures compare", b.structures)}</div>
     ${b.watch_next ? `<p class="blede" style="margin-top:10px"><b>Watching.</b> ${esc(b.watch_next)}</p>` : ""}
     <p class="note" style="margin-top:8px">Frinz is an AI analyst. The memo is written from the nightly overlay run and nothing else: it evaluates what the model priced and says what the framework's rules point to. It is not an instruction and nothing is traded.</p></div>`;
