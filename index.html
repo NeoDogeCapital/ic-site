@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 20:13 · bbf6232</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 20:35 · 3735cfe</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 20:13 · bbf6232</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 20:35 · 3735cfe</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -7093,7 +7093,11 @@ function ovSpec(SPEC, bal){
   const ago = t => t.sessions_ago === 0 ? "this session" : t.sessions_ago === 1 ? "1 session ago" : `${t.sessions_ago} sessions ago`;
   const wk = t => t.alignment === "with" ? word("gas", "ok") : t.alignment === "against" ? word("brakes", "bad") : `<span class="muted">${esc(t.weekly || "no reading")}</span>`;
   const pb = P.trigger_kind === "pullback", pop = P.population || {}, nS = cfg.trigger_sessions ?? 3;
-  const bl = pop.kind === "buy_list", popWord = bl ? "buy-list names" : "ranked names";
+  const bl = pop.kind === "buy_list", uni = pop.kind === "universe", popWord = bl ? "buy-list names" : uni ? "tracked names" : "ranked names";
+  const popTest = bl ? "A" : uni ? "C" : "B";
+  // the backtest's three groups (engines.spec_setups.tested_group): the trigger's difference was found on the first two
+  const GROUP = {buy_list: ["on the buy list", "A"], top_tier: ["a good QGS tier", "B"], rest: ["the rest of the universe", "C"]};
+  const groupWord = x => x.group === "top_tier" ? ` ${word("good QGS tier", "ok")}` : x.group === "rest" ? ` <span class="muted">outside the tested groups</span>` : "";
   const onList = m => m && m.list_action === "BUY_LIST";
   const verdict = x => { const o = x.option;
     if(!o) return `<span class="muted">not priced: ${esc(x.why_not_priced || "")}</span>`;
@@ -7101,7 +7105,7 @@ function ovSpec(SPEC, bal){
     return (o.ideal ? word("<b>ideal</b>", "ok") : `<span class="muted">not ideal: ${esc(fails.join(", "))}</span>`) + (o.report_before_expiry ? ` <span class="amber">· reports before expiry</span>` : ""); };
   const chk = (o, n) => (o.checks || []).find(k => k.name === n) || {};
   const line = x => { const o = x.option, t = x.trigger, tech = x.tech || {}, m = x.model || {};
-    return `<tr${o ? ` data-ovd="spec|${esc(x.ticker)}" tabindex="0" style="cursor:pointer" title="Open ${esc(x.ticker)}: the picture, the setup, the greeks and Frinz's read"` : ""}><td><b>${esc(x.ticker)}</b>${x.held ? ` <span class="muted">held</span>` : ""}${onList(m) ? ` ${word("buy list" + (m.list_rank ? " #" + m.list_rank : ""), "ok")}` : ""}<br><span class="muted" style="font-size:var(--fs-xs)">${esc(x.company || "")}${m.grade ? " · grade " + esc(m.grade) : ""}${m.veto ? " · " + esc(String(m.veto).toLowerCase()) + " veto" : ""}</span></td>
+    return `<tr${o ? ` data-ovd="spec|${esc(x.ticker)}" tabindex="0" style="cursor:pointer" title="Open ${esc(x.ticker)}: the picture, the setup, the greeks and Frinz's read"` : ""}><td><b>${esc(x.ticker)}</b>${x.held ? ` <span class="muted">held</span>` : ""}${onList(m) ? ` ${word("buy list" + (m.list_rank ? " #" + m.list_rank : ""), "ok")}` : groupWord(x)}<br><span class="muted" style="font-size:var(--fs-xs)">${esc(x.company || "")}${m.grade ? " · grade " + esc(m.grade) : ""}${m.veto ? " · " + esc(String(m.veto).toLowerCase()) + " veto" : ""}</span></td>
       ${pb ? `<td>${(x.triggers || [t]).map(k => `${esc(ovTrigName(k))} <span class="muted">${ovAgo(k.sessions_ago)}${k.kind === "pullback" && !k.still_in ? ", out of it" : ""}</span>`).join("<br>")}</td>
               <td class="r">${t.rsi == null ? "—" : (+t.rsi).toFixed(0)}</td>`
            : `<td>${ago(t)} <span class="muted">${esc(t.strength || "")}</span></td><td>${wk(t)}</td><td>${esc(String(tech.timing || "—").toLowerCase().replace(/_/g, " "))}</td>
@@ -7137,19 +7141,36 @@ function ovSpec(SPEC, bal){
   }
   const fz = P.frinz;
   return `<p style="margin:14px 0 4px">${word("<b>Speculative</b>", "warn")} <span class="muted">· single names, a pair about ${cfg.dte ?? 45} days out, apart from the overlay · session ${esc(row.as_of)}</span></p>
-    <p style="margin:6px 0 0;max-width:80ch">${pb ? `A setup is ${bl ? "a buy-list name" : "a name the model ranks in a good quality tier"} on which a tested trigger fired within ${nS} sessions: it pulled back (above its 200-day average, 14-day RSI under 35)${(cfg.event_triggers || []).includes("BREAKDOWN_55D_VOLUME") ? ", or it closed under its 55-day low on heavy volume" : ""}. That is weakness in a name the model rates, which is what tested as an edge, over about two weeks. It is`
+    <p style="margin:6px 0 0;max-width:80ch">${pb ? `A setup is ${bl ? "a buy-list name" : uni ? "any tracked name" : "a name the model ranks in a good quality tier"} on which ${uni ? "the" : "a tested"} trigger fired within ${nS} sessions: it pulled back (above its 200-day average, 14-day RSI under 35)${(cfg.event_triggers || []).includes("BREAKDOWN_55D_VOLUME") ? ", or it closed under its 55-day low on heavy volume" : ""}. ${uni ? "The trigger showed a difference on the names the model ranks highest and none across the whole universe, so every setup says which group it is in." : "That is weakness in a name the model rates, which is what tested as an edge, over about two weeks."} It is`
         : `A setup is a name whose daily trend state turned to Gas within ${nS} sessions,`} priced as a risk reversal on the listed expiry nearest ${cfg.dte ?? 14} days: own a call at about a 0.25 delta and pay for it by selling a put the same distance below.
       <span class="muted">The call carries the upside. The sold put is an obligation to buy the shares at its strike, so the downside below it is the stock's own.</span></p>
     ${(() => { const E = P.expiry_backtest, on = (cfg.event_triggers || []).includes("BREAKDOWN_55D_VOLUME"); if(!pb || !on || !E || !E.rows) return "";
-        const r = E.rows.filter(x => x.trigger === "breakdown" && x.population === (bl ? "A" : "B") && Math.abs(x.cost) < 1e-9).sort((a, b) => a.days - b.days)[0];
+        const r = E.rows.filter(x => x.trigger === "breakdown" && x.population === popTest && Math.abs(x.cost) < 1e-9).sort((a, b) => a.days - b.days)[0];
         if(!r || Math.abs(r.stock_t || 0) >= 2) return "";
         const f = v => (v > 0 ? "+" : "−") + Math.abs(v * 100).toFixed(2) + "%";
         return `<p class="note" data-nofold style="margin:8px 0 0;max-width:84ch"><b>The volume breakdown is a trigger by choice, and on these names its own test is short of the bar:</b> the stock ${f(r.stock_diff)} over ${r.sessions} sessions against an ordinary session (t ${(+r.stock_t).toFixed(1)}; ${esc(r.population_label)}). It passed on the wider top quarter by QGS.</p>`; })()}
+    ${(() => { const T = P.trigger_backtest, E = P.expiry_backtest; if(!pb || !uni || !T || !(T.tables || []).length) return "";
+        const f = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(2) + "%", tf = v => v == null || isNaN(v) ? "—" : (+v).toFixed(1);
+        const stock = L => { const tb = T.tables.find(y => y.population === L && y.event === "enter" && y.baseline === "ordinary"); return tb ? (tb.rows || []).find(r => r.sessions === 10) : null; };
+        const days = E && E.rows ? [...new Set(E.rows.map(r => r.days))].sort((a, b) => Math.abs(a - (cfg.dte ?? 14)) - Math.abs(b - (cfg.dte ?? 14)))[0] : null;
+        const pair = L => E && E.rows ? E.rows.find(r => r.trigger === "pullback" && r.population === L && r.days === days && Math.abs(r.cost) < 1e-9) : null;
+        const bg = c.by_group || {};
+        const rows = Object.entries(GROUP).map(([g, [label, L]]) => { const sr = stock(L), pr = pair(L); if(!sr) return "";
+          const strong = Math.abs(sr.t || 0) >= 2;
+          return `<tr><td>${strong ? "<b>" : ""}${esc(label.charAt(0).toUpperCase() + label.slice(1))}${strong ? "</b>" : ""}<br><span class="muted" style="font-size:var(--fs-xs)">tested as ${esc((T.tables.find(y => y.population === L) || {}).population_label || L)}</span></td>
+            <td class="r">${bg[g] ?? "—"}</td><td class="r">${Number(sr.events || 0).toLocaleString()}</td>
+            <td class="r">${strong ? "<b>" : ""}${f(sr.diff)}${strong ? "</b>" : ""} <span class="muted">${tf(sr.t)}</span></td>
+            <td class="r">${f(sr.diff_first)} / ${f(sr.diff_second)}</td>
+            <td class="r">${pr ? `${Math.abs(pr.t || 0) >= 2 ? "<b>" : ""}${f(pr.diff)}${Math.abs(pr.t || 0) >= 2 ? "</b>" : ""} <span class="muted">${tf(pr.t)}</span>` : "—"}</td></tr>`; }).join("");
+        return `<div data-nofold style="margin:10px 0 0"><p style="margin:0 0 4px;max-width:84ch"><b>Where the trigger showed a difference.</b> <span class="muted">The stock over 10 sessions after entering a pullback, and the ${days ?? ""}-day pair held to expiry on modelled prices, each less an ordinary session of the same names, with its t. The replay's groups overlap: its screen includes its top quarter, which includes its top 25.</span></p>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>Group</th><th class="r">Setups tonight</th><th class="r">Entries tested</th><th class="r">Stock, 10 sessions</th><th class="r">${esc((T.periods || ["", ""]).join(" / "))}</th><th class="r">The pair, to expiry</th></tr></thead><tbody>${rows}</tbody></table></div>
+          <p class="note" data-nofold style="margin:6px 0 0;max-width:84ch">A setup outside the first two groups is a pullback in a name the model does not rank highly. On the test that is an ordinary session: the screen lists it because the screen reads every tracked name, not because the trigger was shown to work there.</p></div>`; })()}
     ${(P.problems || []).length ? gapBox("Something could not be read for this session.", P.problems.join("; ")) : ""}
     ${fz && fz.read ? `<p class="blede" style="margin:12px 0 0"><b>Frinz on tonight's setups.</b> ${esc(fz.headline || "")} ${esc(fz.read)} <span class="muted">Open a row for its read of that name.</span></p>` : ""}
     <div class="kvs" style="margin-top:12px">${pb ? ovKv("Setups tonight", `${c.triggered ?? 0} <span class="muted" style="font-weight:400">of ${pop.names ?? "—"} ${popWord}</span>`)
           + Object.entries(c.by_trigger || {}).map(([k, v]) => ovKv(k === "pullback" ? "Pulled back" : k === "BREAKDOWN_55D_VOLUME" ? "Broke down on volume" : esc(k.toLowerCase().replace(/_/g, " ")), v)).join("")
           + (bl ? "" : ovKv("On the buy list", c.on_list ?? 0))
+          + (uni && c.by_group ? ovKv("In a good QGS tier", c.by_group.top_tier ?? 0) + ovKv("Rest of the universe", c.by_group.rest ?? 0) : "")
         : ovKv("Turned to Gas", c.triggered ?? 0) + ovKv("Weekly state also Gas", c.with_weekly ?? 0)}${ovKv("Priced on listed contracts", c.priced ?? 0)}${c.liquid == null ? "" : ovKv("Liquid", c.liquid)}${ovKv(c.liquid == null ? "Pricing ideal" : "Ideal: priced well and liquid", c.ideal ?? 0)}</div>
     ${R.length ? `<div class="table-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th style="min-width:170px">Name</th>${pb
         ? `<th style="min-width:150px">Trigger</th><th class="r">RSI now</th><th>Liquidity</th><th class="r">Open interest, put / call</th><th>Pricing</th><th>Expiry</th><th class="r">Put / call</th>
