@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 20:57 · 91c170a</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-02 21:10 · 7a534a5</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 20:57 · 91c170a</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-02 21:10 · 7a534a5</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6967,7 +6967,52 @@ function ovExpiryBacktest(E, cfg, T){
       <p class="note" style="margin-top:6px">Value at expiry as a share of the stock's price. ${esc(E.model || "")}. ${esc(E.against || "")}. ${esc(E.from || "")} to ${esc(E.to || "")}; run ${esc(E.run || "")}.</p></details>`;
 }
 
-function ovTriggerBacktest(T, prev, E, cfg){
+// THE BOUGHT CALL'S OWN BACKTEST (research/bt_spec_call.py, stored whole in the row). Two readings, both declared
+// before the run: what the trigger added over the same call on an ordinary session, and whether the call made
+// money after its premium. They are different questions for a structure that is paid for, and the page says both.
+function ovCallBacktest(C, cfg){
+  if(!C || !(C.rows || []).length) return `<p class="note" style="margin:0 0 8px">The bought call has not been backtested in a run this screen can read.</p>`;
+  const sp = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(2) + "%";
+  const pc0 = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(0) + "%";
+  const tt = v => v == null || isNaN(v) ? "—" : (v < 0 ? "−" : "") + Math.abs(+v).toFixed(1);
+  const pct = v => v == null ? "—" : Math.round(v * 100) + "%";
+  const dte = cfg.dte ?? 14, dl = cfg.delta ?? 0.25, per = C.periods || ["First half", "Second half"];
+  const days = [...new Set(C.rows.map(r => r.days))].sort((a, b) => Math.abs(a - dte) - Math.abs(b - dte))[0];
+  const delta = [...new Set(C.rows.map(r => r.delta))].sort((a, b) => Math.abs(a - dl) - Math.abs(b - dl))[0];
+  const pop = (C.primary || {}).population;
+  const at = (trig, d, k, c) => C.rows.find(r => r.trigger === trig && r.population === pop && r.days === d && Math.abs(r.delta - k) < 1e-9 && Math.abs(r.cost - c) < 1e-9);
+  const prim = at("pullback", days, delta, 0);
+  if(!prim) return "";
+  const dear = Math.max(...(C.costs || [0])), primDear = dear ? at("pullback", days, delta, dear) : null;
+  const made = prim.after > 0 && Math.abs(prim.after_t || 0) >= 2, added = prim.verdict !== "NOT_SHOWN";
+  const head = made && added ? word("<b>The call made money after the trigger, and the trigger added to it.</b>", "ok")
+    : made ? word("<b>The call made money after the trigger; the trigger's own part of that is short of the bar.</b>", "warn")
+    : added ? word("<b>The trigger added to the call's result; the call's own average is not clearly above zero.</b>", "warn")
+    : word("<b>Not shown: neither the call's average nor the trigger's part of it clears the bar.</b>", "bad");
+  const cell = r => r ? `<td class="r">${sp(r.premium).replace("+", "")}</td><td class="r">${Math.abs(r.after_t || 0) >= 2 ? "<b>" : ""}${sp(r.after)}${Math.abs(r.after_t || 0) >= 2 ? "</b>" : ""} <span class="muted">${tt(r.after_t)}</span></td>
+      <td class="r">${pc0(r.return_on_premium)}</td><td class="r">${pct(r.made_money_after)}</td><td class="r">${sp(r.ordinary)}</td>
+      <td class="r">${Math.abs(r.t || 0) >= 2 ? "<b>" : ""}${sp(r.diff)}${Math.abs(r.t || 0) >= 2 ? "</b>" : ""} <span class="muted">${tt(r.t)}</span></td>` : `<td colspan="6"></td>`;
+  const trigs = [...new Set(C.rows.filter(r => r.population === pop).map(r => r.trigger))];
+  const grid = trigs.map(tg => (C.expiries || []).map(e => (C.deltas || []).map(k => { const r = at(tg, e.days, k, 0); if(!r) return "";
+      const mine = tg === "pullback" && e.days === days && Math.abs(k - delta) < 1e-9;
+      return `<tr><td>${mine ? "<b>" : ""}${esc(r.trigger_label)}${mine ? "</b> <span class=\"muted\">the screen's</span>" : ""}</td><td>${esc(e.label)}</td><td class="r">${k.toFixed(2)}</td><td class="r">${Number(r.events).toLocaleString()}</td>${cell(r)}</tr>`; }).join("")).join("")).join("");
+  return `<p style="margin:0 0 8px;max-width:84ch">${head} <span class="muted">${esc(prim.population_label)} · a ${delta.toFixed(2)}-delta call held to a ${days}-day expiry on modelled prices.</span></p>
+    <p style="margin:0 0 6px;max-width:84ch"><b>Did the call make money?</b> It cost ${sp(prim.premium).replace("+", "")} of the stock's price on average and averaged ${sp(prim.after)} after that cost (t ${tt(prim.after_t)} against zero), ${pc0(prim.return_on_premium)} on the premium paid across every entry.
+      It ended with a gain on <b>${pct(prim.made_money_after)}</b> of entries, so about ${pct(1 - prim.made_money_after)} of the calls lost some or all of their premium and a few large gains carried the average.
+      ${primDear ? `With ${pct(dear)} of the premium paid to open: ${sp(primDear.after)} (t ${tt(primDear.after_t)}).` : ""}
+      The same call bought on an ordinary session of the same names averaged ${sp(prim.ordinary)}: on these prices a call bought without a reason loses.</p>
+    <p style="margin:0 0 8px;max-width:84ch"><b>Did the trigger add to it?</b> Against the same call bought on the same dates across all of these names: ${sp(prim.diff)} (t ${tt(prim.t)}; ${sp(prim.diff_first)} in ${esc(per[0])}, ${sp(prim.diff_second)} in ${esc(per[1])}): ${prim.verdict === "NOT_SHOWN" ? "not shown, by the rule set before the run" : esc(prim.verdict.toLowerCase())}.
+      <span class="muted">The gap between the two answers is the date: entries cluster on days the whole market had fallen, and calls bought on those days did better across the board.</span></p>
+    <p style="margin:10px 0 4px;max-width:84ch"><b>Every call tested on these names</b> <span class="muted">no trading cost · the call's average is after its premium, with its t against zero · the difference is from the same call on an ordinary session, with its t · bold where a t reaches 2</span></p>
+    <div class="table-wrap"><table class="tbl"><thead><tr><th>Trigger</th><th>Expiry</th><th class="r">Delta</th><th class="r">Entries</th><th class="r">Premium, of the price</th><th class="r">The call, after its premium</th><th class="r">On the premium</th><th class="r">Ended with a gain</th><th class="r">Ordinary session</th><th class="r">Difference</th></tr></thead><tbody>${grid}</tbody></table></div>
+    ${C.primary_note ? `<p class="muted" style="margin:6px 0 8px;max-width:84ch;font-size:var(--fs-sm)">${esc("The primary row: " + C.primary_note + ".")}</p>` : ""}
+    <p class="note" data-nofold style="margin:0 0 8px;max-width:84ch"><b>What this cannot know.</b> ${esc((C.cannot_know || "").replace(/^./, c => c.toUpperCase()))}. Real implied volatility usually jumps faster after a sharp fall than the model's 60-session figure does, so a real call bought after a pullback has probably cost more than these.</p>
+    <details class="howto" style="margin:0 0 10px"><summary>Every row that was run · ${C.rows.length} rows, declared before the run</summary>
+      <div class="table-wrap" style="margin-top:8px"><table class="tbl"><thead><tr><th>Trigger and names</th><th>Expiry</th><th class="r">Delta</th><th class="r">Cost</th><th class="r">Entries</th><th class="r">Premium</th><th class="r">The call</th><th class="r">On the premium</th><th class="r">Gain</th><th class="r">Ordinary</th><th class="r">Difference</th><th>By the rule</th></tr></thead>
+        <tbody>${C.rows.map(r => `<tr><td>${r.primary ? "<b>" : ""}${esc(r.trigger_label)}${r.primary ? "</b>" : ""}<br><span class="muted" style="font-size:var(--fs-xs)">${esc(r.population_label)}</span></td><td>${esc(r.expiry_label)}</td><td class="r">${(+r.delta).toFixed(2)}</td><td class="r">${r.cost ? pct(r.cost) : "none"}</td><td class="r">${Number(r.events).toLocaleString()}</td>${cell(r).replace(/<td class="r">[^<]*<\/td>$/, m => m)}<td>${esc(String(r.verdict).replace(/_/g, " ").toLowerCase())}</td></tr>`).join("")}</tbody></table></div>
+      <p class="muted" style="margin:6px 0 0;font-size:var(--fs-sm)">${esc(C.model || "")}. ${esc(C.verdict_rule || "")}. ${esc(C.second_reading || "")}.</p></details>`;
+}
+function ovTriggerBacktest(T, prev, E, cfg, C){
   if(!T || !T.rows) return `<p class="note" style="margin-top:12px">The trigger has not been backtested in a run this screen can read.</p>`;
   const sp = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(2) + "%";
   const tt = v => v == null || isNaN(v) ? "—" : (+v).toFixed(1);
@@ -6990,7 +7035,7 @@ function ovTriggerBacktest(T, prev, E, cfg){
     lead = word("<b>A difference shows at some horizon</b>", "ok") + " · read the rows; a t of 2 or more is the bar.";
   }
   const matched = !!(E && (E.rows || []).length && cfg);
-  const horizonNote = matched ? ovExpiryBacktest(E, cfg, T) : pb && p.events && !pairHeld && held.length
+  const horizonNote = C !== undefined ? ovCallBacktest(C, cfg) : matched ? ovExpiryBacktest(E, cfg, T) : pb && p.events && !pairHeld && held.length
     ? `<p style="margin:0 0 8px;max-width:80ch">${word("<b>The pair outlasts the edge.</b>", "warn")} The difference was measured over ${held.map(r => r.sessions).join(" and ")} sessions; the risk reversal priced here expires in about 31. Held to expiry on modelled prices it showed no difference from the same pair on an ordinary session (${sp(p.diff)} of the stock's price, t ${tt(p.t)}). The expiry is a default nobody has chosen.</p>` : "";
   const cell = r => `<td class="r">${sp(r.diff)} <span class="muted">${tt(r.t)}</span></td>`;
   const others = (T.tables || []).length ? `<details class="howto" style="margin-top:10px"><summary>Every cell that was run · ${T.tables.length} tables, declared before the run${T.cells ? ` · ${T.cells.abs_t_2_or_more} of ${T.cells.tested} with a t of 2 or more` : ""}</summary>
@@ -7059,10 +7104,17 @@ const ovLiqWord = g => g === "liquid" ? word("liquid", "ok") : g === "thin" ? wo
 // CAN IT BE TRADED? (Niko, 2026-12-02: "if we can't buy it because a lack of liquidity or a very wide bid ask spread, it's
 // useless"). Each leg's open interest and its own trading over the window, as stored. The page's one sum is the
 // ticket's contracts as a share of open interest and of a day's volume.
+// THE STRUCTURE (Niko, 2026-12-02: "the only strategy I want in speculative setups is just buying call's"). A row with
+// no put leg is a bought call; one with a put is the risk reversal the screen priced before. Everything below
+// reads the row, so an older stored night still draws as what it was.
+const ovIsCall = o => !!o && !o.put;
+// contracts for the balance typed: a bought call is sized on the premium put at risk, the pair on what assignment would cost
+const ovSpecN = (o, cfg, bal) => ovIsCall(o) ? Math.floor(bal * (cfg.premium_budget ?? 0.005) / (o.premium_per_contract || o.net * 100) + 1e-9)
+                                              : Math.floor(bal * (cfg.assignment_share ?? 0.02) / o.assignment_notional + 1e-9);
 function ovSpecLiquidity(x, cfg, bal){
   const o = x.option, L = o.liquidity;
   if(!L) return gapBox("Liquidity was not read for this setup.", "The row was written before each leg's trading was stored.");
-  const n = Math.floor(bal * (cfg.assignment_share ?? 0.02) / o.assignment_notional + 1e-9);
+  const n = ovSpecN(o, cfg, bal), one = ovIsCall(o);
   const num = v => v == null ? "—" : Number(v).toLocaleString(undefined, {maximumFractionDigits: 0});
   const big = v => v >= 1e9 ? "$" + (v / 1e9).toFixed(1) + "bn" : v >= 1e6 ? "$" + (v / 1e6).toFixed(0) + "m" : usd(v);
   const share = (k, d) => !d || n < 1 ? "—" : k / d < 0.001 ? "under 0.1%" : ovPct(k / d, 1);
@@ -7071,14 +7123,14 @@ function ovSpecLiquidity(x, cfg, bal){
       <td class="r">${num(q.trades_a_day)}</td>
       <td>${q.last_traded ? ovDate(q.last_traded) + ` <span class="muted">${num(q.volume_last)} contracts${q.sessions_since_trade ? `, ${q.sessions_since_trade} sessions back` : ""}</span>` : q.read ? `<span class="amber">not in the window</span>` : "—"}</td>
       <td class="r">${share(n, q.open_interest)}</td><td class="r">${share(n, q.avg_volume)}</td></tr>`;
-  return `<p style="margin:0 0 8px;max-width:84ch">${ovLiqWord(L.grade)}${(L.why || []).length ? ` <span class="muted">· ${esc(L.why.join("; "))}</span>` : ` <span class="muted">· both legs clear every level</span>`}</p>
+  return `<p style="margin:0 0 8px;max-width:84ch">${ovLiqWord(L.grade)}${(L.why || []).length ? ` <span class="muted">· ${esc(L.why.join("; "))}</span>` : ` <span class="muted">· ${one ? "the call clears" : "both legs clear"} every level</span>`}</p>
     <div class="table-wrap"><table class="tbl"><thead><tr><th>Leg</th><th class="r">Open interest</th><th class="r">Sessions traded</th><th class="r">Contracts a day</th><th class="r">Trades a day</th><th>Last traded</th>
-      <th class="r">Ticket ÷ open interest</th><th class="r">Ticket ÷ a day</th></tr></thead><tbody>${leg("Long call", o.call, L.call || {})}${leg("Short put", o.put, L.put || {})}</tbody></table></div>
+      <th class="r">Ticket ÷ open interest</th><th class="r">Ticket ÷ a day</th></tr></thead><tbody>${leg("Long call", o.call, L.call || {})}${one ? "" : leg("Short put", o.put, L.put || {})}</tbody></table></div>
     <div class="kvs" style="margin-top:10px">${ovKv("This expiry, strikes near the price", `${num(L.expiry_open_interest)} <span class="muted" style="font-weight:400">contracts open on ${L.expiry_contracts ?? "—"} strikes · ${num(L.expiry_volume)} traded last session</span>`)}
       ${ovKv("The stock trades", x.avg_dollar_volume_20 == null ? "—" : `${big(+x.avg_dollar_volume_20)} <span class="muted" style="font-weight:400">a day, 20-session average</span>`)}
       ${ovKv("Contracts for this balance", n < 1 ? "none" : n)}</div>
     <p class="note" style="margin-top:8px"><b>There is no bid or ask here.</b> The data plan answers "not entitled" for option quotes, so the spread is not shown and not guessed. What a contract trades, and how often, is the evidence there is: a leg that trades on a few sessions in ${L.window ?? 20} usually has a wide market, and the model price above is not a price it can be filled at.
-      Liquid means both legs have ${cfg.liquid_open_interest ?? 500} contracts open, traded on ${cfg.liquid_sessions_traded ?? 15} of the last ${cfg.liquidity_window ?? 20} sessions and average ${cfg.liquid_avg_volume ?? 25} a day; illiquid means a leg is under ${cfg.min_open_interest ?? 100} open or traded on fewer than ${cfg.min_sessions_traded ?? 5}. A contract that first traded inside the window (a weekly one usually has) is measured from that session, with the levels in proportion; one with under ${cfg.min_sessions_traded ?? 5} sessions of record is thin, not judged. Those levels are defaults nobody has chosen.</p>`;
+      Liquid means ${one ? "the call has" : "both legs have"} ${cfg.liquid_open_interest ?? 500} contracts open, traded on ${cfg.liquid_sessions_traded ?? 15} of the last ${cfg.liquidity_window ?? 20} sessions and ${one ? "averages" : "average"} ${cfg.liquid_avg_volume ?? 25} a day; illiquid means ${one ? "it" : "a leg"} is under ${cfg.min_open_interest ?? 100} open or traded on fewer than ${cfg.min_sessions_traded ?? 5}. A contract that first traded inside the window (a weekly one usually has) is measured from that session, with the levels in proportion; one with under ${cfg.min_sessions_traded ?? 5} sessions of record is thin, not judged. Those levels are defaults nobody has chosen.</p>`;
 }
 
 let ovSpecSel = null;
@@ -7094,6 +7146,7 @@ function ovSpec(SPEC, bal){
   const wk = t => t.alignment === "with" ? word("gas", "ok") : t.alignment === "against" ? word("brakes", "bad") : `<span class="muted">${esc(t.weekly || "no reading")}</span>`;
   const pb = P.trigger_kind === "pullback", pop = P.population || {}, nS = cfg.trigger_sessions ?? 3;
   const bl = pop.kind === "buy_list", uni = pop.kind === "universe", ga = pop.kind === "grade_a";
+  const call = P.structure === "long_call";      // a row stored before 2026-12-02 has no structure and priced the pair
   const popWord = bl ? "buy-list names" : uni ? "tracked names" : ga ? "A-graded names" : "ranked names";
   const popTest = bl ? "A" : uni ? "C" : ga ? "G" : "B";
   // the backtest's three groups (engines.spec_setups.tested_group): the trigger's difference was found on the first two
@@ -7112,11 +7165,11 @@ function ovSpec(SPEC, bal){
            : `<td>${ago(t)} <span class="muted">${esc(t.strength || "")}</span></td><td>${wk(t)}</td><td>${esc(String(tech.timing || "—").toLowerCase().replace(/_/g, " "))}</td>
       <td class="r">${tech.range_pos == null ? "—" : ovPct(tech.range_pos, 0)}</td>`}
       ${pb ? `<td>${o ? ovLiqWord((o.liquidity || {}).grade) : `<span class="muted">—</span>`}</td>
-              <td class="r" style="white-space:nowrap">${o ? Number(o.put.open_interest || 0).toLocaleString() + " / " + Number(o.call.open_interest || 0).toLocaleString() : "—"}</td>
+              <td class="r" style="white-space:nowrap">${o ? (o.put ? Number(o.put.open_interest || 0).toLocaleString() + " / " : "") + Number(o.call.open_interest || 0).toLocaleString() : "—"}</td>
               <td style="min-width:170px">${verdict(x)}</td>
-              ${o ? `<td style="white-space:nowrap">${ovDate(o.expiry)}${o.expiry_kind ? ` <span class="muted">${esc(o.expiry_kind)}, ${o.dte}d</span>` : ""}</td><td class="r" style="white-space:nowrap">${usd(o.put.strike)} / ${usd(o.call.strike)}</td>
+              ${o ? `<td style="white-space:nowrap">${ovDate(o.expiry)}${o.expiry_kind ? ` <span class="muted">${esc(o.expiry_kind)}, ${o.dte}d</span>` : ""}</td><td class="r" style="white-space:nowrap">${o.put ? usd(o.put.strike) + " / " : ""}${usd(o.call.strike)}</td>
                      <td class="r" style="white-space:nowrap">${ovPct(o.atm_vol, 0)} <span class="muted">${chk(o, "level").value == null ? "" : (+chk(o, "level").value).toFixed(2) + "×"}</span></td>
-                     <td class="r">${chk(o, "skew").value == null ? "—" : (+chk(o, "skew").value).toFixed(2) + "×"}</td>
+                     <td class="r">${o.put ? (chk(o, "skew").value == null ? "—" : (+chk(o, "skew").value).toFixed(2) + "×") : (o.breakeven_move == null ? "—" : "+" + ovPct(o.breakeven_move, 1))}</td>
                      <td class="r" style="white-space:nowrap">${o.net_pct < 0 ? "credit " : ""}${ovPct(Math.abs(o.net_pct), 2)}</td>` : `<td colspan="5"></td>`}</tr>`
         : `${o ? `<td>${ovDate(o.expiry)}</td><td class="r">${usd(o.put.strike)} / ${usd(o.call.strike)}</td><td class="r">${ovPct(o.atm_vol, 0)}</td>
              <td class="r">${chk(o, "level").value == null ? "—" : (+chk(o, "level").value).toFixed(2) + "×"}</td><td class="r">${chk(o, "skew").value == null ? "—" : (+chk(o, "skew").value).toFixed(2) + "×"}</td>
@@ -7125,26 +7178,25 @@ function ovSpec(SPEC, bal){
   let detail = "";
   const x = priced.find(v => v.ticker === ovSpecSel);
   if(x){
-    const o = x.option, share = cfg.assignment_share ?? 0.02, per = o.assignment_notional;
-    const n = Math.floor(bal * share / per + 1e-9);
-    const legs = [{action: "buy", kind: "call", strike: o.call.strike, below: -o.call.from_close, contract: o.call.contract, vol: o.call.vol, price: o.call.price, open_interest: o.call.open_interest},
-                  {action: "sell", kind: "put", strike: o.put.strike, below: -o.put.from_close, contract: o.put.contract, vol: o.put.vol, price: o.put.price, open_interest: o.put.open_interest}];
-    detail = `<h4 style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line)">How it works <span class="muted" style="font-weight:400">the stock held outright against the risk reversal, at expiry:</span>
+    detail = `<h4 style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line)">How it works <span class="muted" style="font-weight:400">the stock held outright against the ${ovIsCall(x.option) ? "call" : "risk reversal"}, at expiry:</span>
         <select id="ovSpecPick" aria-label="Setup to draw" style="font:inherit;margin-left:6px;padding:4px 8px;border-radius:var(--r-sm);border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text)">${priced.map(v => `<option${v.ticker === ovSpecSel ? " selected" : ""}>${esc(v.ticker)}</option>`).join("")}</select>
         <button class="bbtn" type="button" data-ovd="spec|${esc(x.ticker)}" style="margin-left:8px;min-height:0;padding:3px 10px;font-size:var(--fs-sm)">Open: greeks and Frinz's read</button></h4>
       ${ovSpecPicture(x)}
       <h4 style="margin-top:16px">${esc(x.ticker)} <span class="muted" style="font-weight:400">${esc(x.company || "")} · ${x.option.dte} days to expiry${x.option.expiry_kind ? `, a ${esc(x.option.expiry_kind)} one` : ""}</span></h4>
       ${ovSpecSetup(x, cfg, bal)}
-      <h4 style="margin-top:16px">Can it be traded? <span class="muted" style="font-weight:400">open interest and how each leg has traded</span></h4>
+      <h4 style="margin-top:16px">Can it be traded? <span class="muted" style="font-weight:400">open interest and how ${ovIsCall(x.option) ? "the call" : "each leg"} has traded</span></h4>
       ${ovSpecLiquidity(x, cfg, bal)}
       <h4 style="margin-top:16px">Is the pricing ideal? <span class="muted" style="font-weight:400">every check has to hold</span></h4>
       ${ovSpecChecks(x)}`;
   }
   const fz = P.frinz;
-  return `<p style="margin:14px 0 4px">${word("<b>Speculative</b>", "warn")} <span class="muted">· single names, a pair about ${cfg.dte ?? 45} days out, apart from the overlay · session ${esc(row.as_of)}</span></p>
-    <p style="margin:6px 0 0;max-width:80ch">${pb ? `A setup is ${bl ? "a buy-list name" : uni ? "any tracked name" : ga ? "a name the model grades A" : "a name the model ranks in a good quality tier"} on which ${uni ? "the" : "a tested"} trigger fired within ${nS} sessions: it pulled back (above its 200-day average, 14-day RSI under 35)${(cfg.event_triggers || []).includes("BREAKDOWN_55D_VOLUME") ? ", or it closed under its 55-day low on heavy volume" : ""}. ${uni ? "The trigger showed a difference on the names the model ranks highest and none across the whole universe, so every setup says which group it is in." : ga ? "That is weakness in a name the model rates; what the test found for A-graded names is under \"Has the trigger worked?\" below." : "That is weakness in a name the model rates, which is what tested as an edge, over about two weeks."} It is`
-        : `A setup is a name whose daily trend state turned to Gas within ${nS} sessions,`} priced as a risk reversal on the listed expiry nearest ${cfg.dte ?? 14} days: own a call at about a 0.25 delta and pay for it by selling a put the same distance below.
-      <span class="muted">The call carries the upside. The sold put is an obligation to buy the shares at its strike, so the downside below it is the stock's own.</span></p>
+  return `<p style="margin:14px 0 4px">${word("<b>Speculative</b>", "warn")} <span class="muted">· single names, ${call ? "a bought call" : "a pair"} about ${cfg.dte ?? 45} days out, apart from the overlay · session ${esc(row.as_of)}</span></p>
+    <p style="margin:6px 0 0;max-width:80ch">${pb ? `A setup is ${bl ? "a buy-list name" : uni ? "any tracked name" : ga ? "a name the model grades A" : "a name the model ranks in a good quality tier"} on which ${uni ? "the" : "a tested"} trigger fired within ${nS} sessions: it pulled back (above its 200-day average, 14-day RSI under 35)${(cfg.event_triggers || []).includes("BREAKDOWN_55D_VOLUME") ? ", or it closed under its 55-day low on heavy volume" : ""}. ${uni ? "The trigger showed a difference on the names the model ranks highest and none across the whole universe, so every setup says which group it is in." : ga ? "That is weakness in a name the model rates; what the test found is under \"Has the trigger worked?\" below." : "That is weakness in a name the model rates, which is what tested as an edge, over about two weeks."} It is`
+        : `A setup is a name whose daily trend state turned to Gas within ${nS} sessions,`} priced as ${call
+        ? `a call bought on the listed expiry nearest ${cfg.dte ?? 14} days, at about a ${(cfg.delta ?? 0.25).toFixed(2)} delta, with nothing sold against it.
+      <span class="muted">The most it can lose is what was paid. It is worth nothing at expiry unless the stock is above its strike, and time takes a little of it every day.</span></p>`
+        : `a risk reversal on the listed expiry nearest ${cfg.dte ?? 14} days: own a call at about a 0.25 delta and pay for it by selling a put the same distance below.
+      <span class="muted">The call carries the upside. The sold put is an obligation to buy the shares at its strike, so the downside below it is the stock's own.</span></p>`}
     ${(() => { const E = P.expiry_backtest, on = (cfg.event_triggers || []).includes("BREAKDOWN_55D_VOLUME"); if(!pb || !on || !E || !E.rows) return "";
         const r = E.rows.filter(x => x.trigger === "breakdown" && x.population === popTest && Math.abs(x.cost) < 1e-9).sort((a, b) => a.days - b.days)[0];
         if(!r || Math.abs(r.stock_t || 0) >= 2) return "";
@@ -7164,7 +7216,7 @@ function ovSpec(SPEC, bal){
             <td class="r">${f(sr.diff_first)} / ${f(sr.diff_second)}</td>
             <td class="r">${pr ? `${Math.abs(pr.t || 0) >= 2 ? "<b>" : ""}${f(pr.diff)}${Math.abs(pr.t || 0) >= 2 ? "</b>" : ""} <span class="muted">${tf(pr.t)}</span>` : "—"}</td></tr>`; }).join("");
         return `<div data-nofold style="margin:10px 0 0"><p style="margin:0 0 4px;max-width:84ch"><b>Where the trigger showed a difference.</b> <span class="muted">The stock over 10 sessions after entering a pullback, and the ${days ?? ""}-day pair held to expiry on modelled prices, each less an ordinary session of the same names, with its t. The replay's groups overlap: its screen includes its top quarter, which includes its top 25.</span></p>
-          <div class="table-wrap"><table class="tbl"><thead><tr><th>Group</th><th class="r">Setups tonight</th><th class="r">Entries tested</th><th class="r">Stock, 10 sessions</th><th class="r">${esc((T.periods || ["", ""]).join(" / "))}</th><th class="r">The pair, to expiry</th></tr></thead><tbody>${rows}</tbody></table></div>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>Group</th><th class="r">Setups tonight</th><th class="r">Entries tested</th><th class="r">Stock, 10 sessions</th><th class="r">${esc((T.periods || ["", ""]).join(" / "))}</th><th class="r">${call ? "The earlier pair, to expiry" : "The pair, to expiry"}</th></tr></thead><tbody>${rows}</tbody></table></div>
           <p class="note" data-nofold style="margin:6px 0 0;max-width:84ch">A setup outside the first two groups is a pullback in a name the model does not rank highly. On the test that is an ordinary session: the screen lists it because the screen reads every tracked name, not because the trigger was shown to work there.</p></div>`; })()}
     ${(P.problems || []).length ? gapBox("Something could not be read for this session.", P.problems.join("; ")) : ""}
     ${fz && fz.read ? `<p class="blede" style="margin:12px 0 0"><b>Frinz on tonight's setups.</b> ${esc(fz.headline || "")} ${esc(fz.read)} <span class="muted">Open a row for its read of that name.</span></p>` : ""}
@@ -7174,19 +7226,21 @@ function ovSpec(SPEC, bal){
           + (uni && c.by_group ? ovKv("In a good QGS tier", c.by_group.top_tier ?? 0) + ovKv("Rest of the universe", c.by_group.rest ?? 0) : "")
         : ovKv("Turned to Gas", c.triggered ?? 0) + ovKv("Weekly state also Gas", c.with_weekly ?? 0)}${ovKv("Priced on listed contracts", c.priced ?? 0)}${c.liquid == null ? "" : ovKv("Liquid", c.liquid)}${ovKv(c.liquid == null ? "Pricing ideal" : "Ideal: priced well and liquid", c.ideal ?? 0)}</div>
     ${R.length ? `<div class="table-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th style="min-width:170px">Name</th>${pb
-        ? `<th style="min-width:150px">Trigger</th><th class="r">RSI now</th><th>Liquidity</th><th class="r">Open interest, put / call</th><th>Pricing</th><th>Expiry</th><th class="r">Put / call</th>
-           <th class="r">Implied vol <span class="muted" style="font-weight:400">× realised</span></th><th class="r">Put ÷ call vol</th><th class="r">Net to open</th>`
+        ? `<th style="min-width:150px">Trigger</th><th class="r">RSI now</th><th>Liquidity</th><th class="r">${call ? "Open interest" : "Open interest, put / call"}</th><th>Pricing</th><th>Expiry</th><th class="r">${call ? "Call strike" : "Put / call"}</th>
+           <th class="r">Implied vol <span class="muted" style="font-weight:400">× realised</span></th><th class="r">${call ? "Rise to break even" : "Put ÷ call vol"}</th><th class="r">${call ? "Premium, of the price" : "Net to open"}</th>`
         : `<th>Turned to Gas</th><th>Weekly</th><th>Timing</th><th class="r">In its 1-week range</th><th>Expiry</th><th class="r">Put / call</th><th class="r">Implied vol</th><th class="r">vs realised</th><th class="r">Put ÷ call vol</th><th class="r">Net to open</th><th>Pricing</th>`}</tr></thead><tbody>${R.map(line).join("")}</tbody></table></div>`
       : `<p style="margin-top:12px">${pb ? `<b>No setup tonight.</b> <span class="muted">None of the ${pop.names ?? ""} ${popWord} had a trigger in the last ${nS} sessions.</span>` : `<span class="muted">No tracked name turned to Gas in the window.</span>`}</p>`}
     ${pb && (P.also_in_state || []).length ? `<p class="muted" style="margin:10px 0 0;font-size:var(--fs-sm);max-width:90ch"><b style="color:var(--text)">Already in a pullback, entered earlier.</b> Not setups and not priced; shown because the backtest's second measure counts every session in the state:
         ${P.also_in_state.map(v => `<b style="color:var(--text)">${esc(v.ticker)}</b> RSI ${(+v.rsi).toFixed(0)}, ${ovPct(v.dist_sma200, 0)} above its 200-day${v.held ? ", held" : ""}${v.on_list ? ", on the buy list" : ""}`).join(" · ")}.</p>` : ""}
     ${detail}
-    ${ovTriggerBacktest(P.trigger_backtest, P.trigger_backtest_previous, P.expiry_backtest, cfg)}
+    ${call ? ovTriggerBacktest(P.trigger_backtest, P.trigger_backtest_previous, P.expiry_backtest, cfg, P.call_backtest || null) : ovTriggerBacktest(P.trigger_backtest, P.trigger_backtest_previous, P.expiry_backtest, cfg)}
     ${ovSetupsBacktest(P.setups_backtest, cfg, P.trigger_backtest)}
-    <p class="note" style="margin-top:12px">Ideal pricing is this screen's own definition: at-the-money implied volatility at most ${(cfg.max_iv_over_realised ?? 1.2).toFixed(2)} times the name's 60-session realised, the put's volatility at least ${(cfg.min_put_over_call ?? 1.05).toFixed(2)} times the call's,
-      the pair costing at most ${ovPct(cfg.max_net_debit ?? 0.005, 1)} of the stock's price to open, and ${cfg.liquid_open_interest == null ? `${cfg.min_open_interest ?? 100} or more contracts open on each leg` : "both legs liquid (open interest and how often each trades; the levels are under each setup)"}. Every one of those numbers is a default, and none is tested against returns.
-      ${pb ? "The trigger has been tested, above; its two levels (the 200-day average and an RSI of 35) are the ones that were tested and are not tuned here." : "The trigger has been tested, above: the trend state is a fitted approximation of a third-party indicator."} Each leg is priced at its own implied volatility, with no bid or ask in the data, so a real fill will differ. A report before expiry is priced into the options.
-      The picture is at expiry. A sold put can be assigned early and needs margin or cash behind it. This is a screen of setups to look at; nothing here is an order.</p>`;
+    <p class="note" style="margin-top:12px">${call
+      ? `Ideal pricing is this screen's own definition, and for a bought call it is two things: at-the-money implied volatility at most ${(cfg.max_iv_over_realised ?? 1.2).toFixed(2)} times the name's 60-session realised (what is bought is volatility), and a liquid call (open interest and how often it trades; the levels are under each setup). The premium is stated, not judged.`
+      : `Ideal pricing is this screen's own definition: at-the-money implied volatility at most ${(cfg.max_iv_over_realised ?? 1.2).toFixed(2)} times the name's 60-session realised, the put's volatility at least ${(cfg.min_put_over_call ?? 1.05).toFixed(2)} times the call's,
+      the pair costing at most ${ovPct(cfg.max_net_debit ?? 0.005, 1)} of the stock's price to open, and ${cfg.liquid_open_interest == null ? `${cfg.min_open_interest ?? 100} or more contracts open on each leg` : "both legs liquid (open interest and how often each trades; the levels are under each setup)"}.`} Every one of those numbers is a default, and none is tested against returns.
+      ${pb ? "The trigger has been tested, above; its two levels (the 200-day average and an RSI of 35) are the ones that were tested and are not tuned here." : "The trigger has been tested, above: the trend state is a fitted approximation of a third-party indicator."} ${call ? "The call is" : "Each leg is"} priced at its own implied volatility, with no bid or ask in the data, so a real fill will differ. A report before expiry is priced into the options.
+      The picture is at expiry. ${call ? "A bought call needs no margin and can lose all of its premium." : "A sold put can be assigned early and needs margin or cash behind it."} This is a screen of setups to look at; nothing here is an order.</p>`;
 }
 
 // THE STRATEGY DRAWER (Niko, 2026-12-02: "in all tabs I want to be able to click the strategy and it visualizes it
@@ -7240,17 +7294,17 @@ function ovOpenStrategy(key, ctx){
   if(id === "spec"){
     const row = SPEC && SPEC.row, X = row && row.payload, x = X && (X.rows || []).find(v => v.ticker === k);
     if(!x || !x.option) return;
-    const o = x.option, cfg = X.config || {}, n = Math.floor(bal * (cfg.assignment_share ?? 0.02) / o.assignment_notional + 1e-9), fz = X.frinz || null;
+    const o = x.option, cfg = X.config || {}, n = ovSpecN(o, cfg, bal), fz = X.frinz || null, sName = ovIsCall(o) ? "long call" : "risk reversal";
     const fr = fz ? `${fz.setups && fz.setups[k] ? `<h4>${esc(k)}: pricing and greeks</h4><p style="margin:4px 0 12px;max-width:80ch">${esc(fz.setups[k])}</p>` : `<p class="muted">Frinz's read has no entry for ${esc(k)} this session.</p>`}
         ${fz.read ? `<h4>Tonight's setups as a group</h4><p style="margin:4px 0 0;max-width:80ch">${esc(fz.read)}</p>` : ""}
         <p class="note">Frinz is an AI analyst, writing from this screen's figures and nothing else. It reads the pricing; it does not instruct.</p>`
       : gapBox("Frinz has not written a read of these setups for this session.", "It is written with the nightly screen.");
-    return ovDrawerOpen(`${k} risk reversal`, `Speculative setup · apart from the overlay · session ${esc(row.as_of)}`,
-      `${esc(k)} <span class="muted" style="font-weight:500;font-size:var(--fs-lg)">${esc(x.company || "")} · risk reversal</span>`,
+    return ovDrawerOpen(`${k} ${sName}`, `Speculative setup · apart from the overlay · session ${esc(row.as_of)}`,
+      `${esc(k)} <span class="muted" style="font-weight:500;font-size:var(--fs-lg)">${esc(x.company || "")} · ${sName}</span>`,
       [["Price", usd(x.price, 2)], [ovTrigName(x.trigger), ovAgo(x.trigger.sessions_ago)], ["Liquidity", (o.liquidity || {}).grade || "not read"], ["Pricing", o.ideal ? "ideal" : "not ideal"],
        ["Net to open", (o.net < 0 ? "credit " : "") + ovPct(Math.abs(o.net_pct), 2)], ["Expiry", ovDate(o.expiry)]],
       [["How it works", ovSpecPicture(x)], ["The setup", ovSpecSetup(x, cfg, bal)],
-       ["The greeks", ovGreeks([{label: `${usd(o.call.strike)} call`, side: 1, g: o.call.greeks}, {label: `${usd(o.put.strike)} put`, side: -1, g: o.put.greeks}], o.greeks, n, "pair (one long call, one short put)", x.price, `shares of ${k}`)],
+       ["The greeks", ovGreeks([{label: `${usd(o.call.strike)} call`, side: 1, g: o.call.greeks}].concat(o.put ? [{label: `${usd(o.put.strike)} put`, side: -1, g: o.put.greeks}] : []), o.greeks, n, o.put ? "pair (one long call, one short put)" : "call", x.price, `shares of ${k}`)],
        ["Can it be traded?", ovSpecLiquidity(x, cfg, bal)], ["Frinz's read", fr], ["Is the pricing ideal?", ovSpecChecks(x)]]);
   }
   const S = {...((P.strategies || {})[id] || {}), id};
@@ -7296,12 +7350,29 @@ function ovOpenStrategy(key, ctx){
 // the three pieces of a speculative setup, shared by the sub-tab and the drawer
 function ovSpecPicture(x){
   const o = x.option;
+  if(ovIsCall(o)) return `${ovPayoff(o.curve, {title: `${x.ticker}: holding the shares against the call`, a: "Holding the shares", b: "The call", x: `${x.ticker} by expiry`,
+                               marks: [{x: o.call.from_close, label: "strike"}, {x: o.breakeven_move, label: "break-even"}]})}
+    <p class="muted" style="margin:4px 0 0;font-size:var(--fs-sm)">${esc(x.ticker)} at ${usd(x.price, 2)}, as a share of the stock's price. The call costs ${ovPct(o.net_pct, 2)} of it and that is the most it can lose:
+      at or under ${usd(o.call.strike)} at expiry it is worth nothing. It has paid for itself at ${usd(o.breakeven_up, 2)} (${ovPct(o.breakeven_move, 1)} higher) and gains with the stock above that.</p>`;
   return `${ovPayoff(o.curve, {title: `${x.ticker}: holding the shares against the risk reversal`, a: "Holding the shares", b: "The risk reversal", x: `${x.ticker} by expiry`,
                                marks: [{x: o.put.from_close, label: "short put"}, {x: o.call.from_close, label: "long call"}]})}
     <p class="muted" style="margin:4px 0 0;font-size:var(--fs-sm)">${esc(x.ticker)} at ${usd(x.price, 2)}. Flat between the strikes: nothing is made or lost there beyond what the pair ${o.net < 0 ? "paid" : "cost"} to open.
       Above ${usd(o.call.strike)} (${ovPct(o.gain_from)} higher) it gains with the stock. Below ${usd(o.put.strike)} (${ovPct(o.loss_from)} lower) the put is assigned and it loses with the stock, share for share.</p>`;
 }
 function ovSpecSetup(x, cfg, bal){
+  if(ovIsCall(x.option)){
+    const o = x.option, share = cfg.premium_budget ?? 0.005, per = o.premium_per_contract || o.net * 100, n = ovSpecN(o, cfg, bal);
+    const legs = [{action: "buy", kind: "call", strike: o.call.strike, below: -o.call.from_close, contract: o.call.contract, vol: o.call.vol, price: o.call.price, open_interest: o.call.open_interest}];
+    return `${ovTicket(x.ticker, {legs, expiry: o.expiry}, {n}, "long call")}
+      <p class="muted" style="margin:6px 0 0;font-size:var(--fs-sm)"><b style="color:var(--text)">Sized on the premium put at risk.</b> ${usd(bal)} × ${ovPct(share, 1)} of the account for one setup = ${usd(bal * share)} · ÷ ${usd(per)} for one contract = ${(bal * share / per).toFixed(2)}, rounded down to <b style="color:var(--text)">${n}</b>.
+        ${n < 1 ? `<span class="amber">One contract costs more than that budget at this balance, so none.</span>` : ""} <span class="muted">The ${ovPct(share, 1)} is a default nobody has chosen.</span></p>
+      <div class="kvs" style="margin-top:10px">${ovKv("Premium", n < 1 ? usd(per) + " a contract" : `${usd(per * n)} <span class="muted" style="font-weight:400">${ovPct(per * n / bal, 2)} of the account</span>`)}
+        ${ovKv("Most it can lose", `all of it <span class="muted" style="font-weight:400">${ovPct(o.net_pct, 2)} of the stock's price</span>`)}
+        ${ovKv("Strike", `${usd(o.call.strike)} <span class="muted" style="font-weight:400">${ovPct(o.gain_from)} above the price</span>`)}
+        ${ovKv("Pays for itself at", `${usd(o.breakeven_up, 2)} <span class="muted" style="font-weight:400">${ovPct(o.breakeven_move, 1)} higher by ${ovDate(o.expiry)}</span>`)}
+        ${ovKv("Shares it stands for", n < 1 ? "—" : `${n * 100} <span class="muted" style="font-weight:400">behaves like ${Math.round((o.greeks || {}).shares * n)} today</span>`)}
+        ${ovKv("Next report", x.next_report ? ovDate(x.next_report) + (o.report_before_expiry ? ` <span class="amber" style="font-weight:400">before expiry</span>` : "") : `<span class="muted" style="font-weight:400">no date published</span>`)}</div>`;
+  }
   const o = x.option, share = cfg.assignment_share ?? 0.02, per = o.assignment_notional, n = Math.floor(bal * share / per + 1e-9);
   const legs = [{action: "buy", kind: "call", strike: o.call.strike, below: -o.call.from_close, contract: o.call.contract, vol: o.call.vol, price: o.call.price, open_interest: o.call.open_interest},
                 {action: "sell", kind: "put", strike: o.put.strike, below: -o.put.from_close, contract: o.put.contract, vol: o.put.vol, price: o.put.price, open_interest: o.put.open_interest}];
