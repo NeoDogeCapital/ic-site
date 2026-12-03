@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-03 02:51 · 2d3cf91</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-03 03:41 · 7c9bf68</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-03 02:51 · 2d3cf91</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-03 03:41 · 7c9bf68</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -7177,7 +7177,7 @@ function ovBacktest(BT, id, name, stress){
       <ul class="list" style="margin-top:6px">${own.map(r => `<li><b>${esc(r.label)}</b>: ${esc(r.what || "")}${r.usage && r.usage.days_hedged != null ? ` <span class="muted">· held on ${ovPct(r.usage.days_hedged, 0)} of sessions${r.usage.cost_py != null ? `, trading cost ${ovPct(r.usage.cost_py, 2)} a year` : ""}</span>` : ""}</li>`).join("")}</ul></details>
     ${sensRows ? `<details class="howto"><summary>How much rests on the assumptions <span class="more">show</span></summary>
       <div class="table-wrap" style="margin-top:6px"><table class="tbl"><thead><tr><th>Policy</th><th>Changed</th><th class="r">Return a year</th><th class="r">Worst fall</th><th class="r">Return ÷ worst fall</th></tr></thead><tbody>${sensRows}</tbody></table></div></details>` : ""}
-    <details class="howto"><summary>How the prices were modelled <span class="more">show</span></summary><p class="note" style="margin-top:8px">A backtest, not a record. The option prices are a MODEL'S: no source holds option prices as they stood, so each day's are built from that day's volatility index through a shape fitted to one night's chain (${esc(p0.priced_how || "see the research script")}).
+    <details class="howto"><summary>How the prices were modelled <span class="more">show</span></summary><p class="note" style="margin-top:8px">A backtest, not a record. The option prices are a MODEL'S: option prices as they stood can be read only from December 2024, so each day's are built from that day's volatility index through a shape fitted to one night's chain (${esc(p0.priced_how || "see the research script")}).
       The book is itself a replay of the buy-list rule, chosen on this same history, with fractional contracts and no margin. Every policy was written down before it was run and all of them are shown. Differences of a few tenths of a point are inside the model's error. Nothing here is adopted by being on this tab.</p></details>`;
 }
 
@@ -7349,7 +7349,7 @@ function ovTriggerBacktest(T, prev, E, cfg, C){
     <p class="muted" style="margin:6px 0 0;font-size:var(--fs-sm)">Returns are the name's less the S&P 500's over the same sessions, entered at the next session's close${pb && T.primary ? `; the names are ${esc(T.primary.population)}` : ""}. ${p.events && !matched ? `The risk reversal itself, on modelled prices: it made money on ${ovPct(p.made_money_after, 0)} of ${evs} and on ${ovPct(p.made_money_ordinary, 0)} of ordinary sessions; difference ${sp(p.diff)} of the stock's price (t ${tt(p.t)}).` : ""}</p>
     ${others}
     ${was}
-    <p class="note" style="margin-top:8px">What this does and does not test. The TRIGGER is tested${pb ? `: the rule is the technicals agent's own (${esc(T.rule || "")}), not re-chosen for this screen` : ": the trend state is recomputed on every name's own bars with its parameters untouched"}. The PRICING filter is not: no source holds single-stock option prices as they stood, so whether "ideal" pricing adds anything is unknown, and the nightly rows stored here are the record a forward test will use.
+    <p class="note" style="margin-top:8px">What this does and does not test. The TRIGGER is tested${pb ? `: the rule is the technicals agent's own (${esc(T.rule || "")}), not re-chosen for this screen` : ": the trend state is recomputed on every name's own bars with its parameters untouched"}. The PRICING filter is not: single-stock option prices as they stood can be read only from December 2024 (each day's closing trade, no bid or ask), and the filter has not been tested on them, so whether "ideal" pricing adds anything is unknown, and the nightly rows stored here are the record a forward test will use.
       ${pb ? esc((T.not_fresh ? "Not a fresh test: " + T.not_fresh + ". " : "") + (T.universe ? "The names are " + T.universe + ". " : "")) : "The names are today's tracked universe, so companies that failed are missing. "}${esc(p.model ? "The pair is priced on a model: " + p.model + "." : "")} Run ${esc(T.run || "")}.</p>`;
 }
 
