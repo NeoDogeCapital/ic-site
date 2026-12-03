@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-03 02:50 · 8e8ef8f</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-03 02:51 · 2d3cf91</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-03 02:50 · 8e8ef8f</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-03 02:51 · 2d3cf91</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6714,6 +6714,9 @@ async function theses(el){
 // It proposes. Nothing on this page is an order, and no price here is a bid or an ask. */
 const OV_STATE_TONE = {ACCELERATE: "ok", RECOVERY: "", DETERIORATING: "warn", DEFENSIVE: "bad"};
 const ovPct = (v, d = 1) => v == null || isNaN(v) ? "—" : (v * 100).toFixed(d) + "%";
+// a signed share of the stock's price to two places, and a t-statistic: one definition, one minus sign
+const ovSp = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(2) + "%";
+const ovT = v => v == null || isNaN(v) ? "—" : (v < 0 ? "−" : "") + Math.abs(+v).toFixed(1);
 const ovSigned = (v, d = 1) => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(d) + "%";
 
 // ── THE FIRST SCREEN (the options audit, 2026-12-02: R1, R5, F6; Niko: "more visual and less long form text") ─────
@@ -7198,8 +7201,8 @@ function ovBacktest(BT, id, name, stress){
 // stored one; nothing is judged here.
 function ovExpiryBacktest(E, cfg, T){
   if(!E || !(E.rows || []).length) return "";
-  const sp = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(2) + "%";
-  const tt = v => v == null || isNaN(v) ? "—" : (+v).toFixed(1);
+  const sp = ovSp;
+  const tt = ovT;
   const dte = cfg.dte ?? 14, per = E.periods || ["First half", "Second half"];
   const days = [...new Set(E.rows.map(r => r.days))].sort((a, b) => Math.abs(a - dte) - Math.abs(b - dte));
   const at = (d, c) => E.rows.filter(r => r.days === d && Math.abs(r.cost - c) < 1e-9);
@@ -7259,9 +7262,9 @@ function ovExpiryBacktest(E, cfg, T){
 // money after its premium. They are different questions for a structure that is paid for, and the page says both.
 function ovCallBacktest(C, cfg){
   if(!C || !(C.rows || []).length) return `<p class="note" style="margin:0 0 8px">The bought call has not been backtested in a run this screen can read.</p>`;
-  const sp = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(2) + "%";
+  const sp = ovSp;
   const pc0 = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(0) + "%";
-  const tt = v => v == null || isNaN(v) ? "—" : (v < 0 ? "−" : "") + Math.abs(+v).toFixed(1);
+  const tt = ovT;
   const pct = v => v == null ? "—" : Math.round(v * 100) + "%";
   const dte = cfg.dte ?? 14, dl = cfg.delta ?? 0.25, per = C.periods || ["First half", "Second half"];
   const days = [...new Set(C.rows.map(r => r.days))].sort((a, b) => Math.abs(a - dte) - Math.abs(b - dte))[0];
@@ -7301,8 +7304,8 @@ function ovCallBacktest(C, cfg){
 }
 function ovTriggerBacktest(T, prev, E, cfg, C){
   if(!T || !T.rows) return `<p class="note" style="margin-top:12px">The trigger has not been backtested in a run this screen can read.</p>`;
-  const sp = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(2) + "%";
-  const tt = v => v == null || isNaN(v) ? "—" : (+v).toFixed(1);
+  const sp = ovSp;
+  const tt = ovT;
   const pb = T.trigger === "pullback";
   const evs = pb ? "entries into a pullback" : "turns to Gas", after = pb ? "After entering a pullback" : "After a turn to Gas";
   const per = T.periods || ["First half", "Second half"];
@@ -7355,8 +7358,8 @@ function ovTriggerBacktest(T, prev, E, cfg, C){
 // row a code; this prints them. The page judges nothing: verdicts, counts and the candidates arrive in the row.
 function ovSetupsBacktest(A, cfg, T){
   if(!A || !A.rows) return "";
-  const sp = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(2) + "%";
-  const tt = v => v == null || isNaN(v) ? "—" : (+v).toFixed(1);
+  const sp = ovSp;
+  const tt = ovT;
   const k = A.counts || {}, H = String(A.primary_sessions || 10), live = new Set((cfg || {}).event_triggers || []), cand = new Set(A.candidates || []);
   const vw = v => v === "PREDICTIVE" ? word("predictive", "ok") : v === "SUGGESTIVE" ? word("suggestive", "warn") : v === "TOO_FEW" ? `<span class="muted">too few</span>` : `<span class="muted">not shown</span>`;
   const cov = (A.coverage || {}).B || {};
@@ -7390,8 +7393,8 @@ function ovSetupsBacktest(A, cfg, T){
 // verdicts, the counts, the candidates and the list of codes whose call made money all arrive in the row.
 function ovSetupsCallBacktest(A, cfg){
   if(!A || !A.rows) return "";
-  const sp = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(2) + "%";
-  const tt = v => v == null || isNaN(v) ? "—" : (v < 0 ? "−" : "") + Math.abs(+v).toFixed(1);
+  const sp = ovSp;
+  const tt = ovT;
   const pct = v => v == null ? "—" : Math.round(v * 100) + "%";
   const k = A.counts || {}, pop = (A.primary || {}).population || "G", K = (+((A.primary || {}).delta ?? 0.25)).toFixed(2);
   const K2 = (A.deltas || []).map(d => (+d).toFixed(2)).find(d => d !== K);
