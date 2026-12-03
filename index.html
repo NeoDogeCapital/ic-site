@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-03 00:53 · 9ff223a</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-03 02:18 · e75686e</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-03 00:53 · 9ff223a</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-03 02:18 · e75686e</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -8322,7 +8322,8 @@ async function loadRulings(){
 // RENDERED GENERICALLY: a kind this table does not know (one added to the engine after this page
 // was built) is shown under its own name with the same row, never dropped.
 const Q_KIND = {exit_veto: ["Exit veto", "bad"], review_veto: ["Under a veto", "warn"], sell_condition: ["Sell condition", "bad"],
-                sector_cap: ["Sector cap", "bad"], brake_exposure: ["Above the brake's setting", "bad"], factor_limit: ["Factor limit", "warn"],
+                sector_cap: ["Sector cap", "bad"], brake_exposure: ["Above the brake's setting", "bad"], overlay_signal: ["Hedge signal", "warn"],
+                factor_limit: ["Factor limit", "warn"],
                 away_from_model: ["Away from the model", "warn"], thesis_revision: ["Thesis revision", ""], proposal_exit: ["Proposal drops it", "warn"]};
 const Q_ORDER = Object.keys(Q_KIND);
 const qKind = k => Q_KIND[k] || [String(k || "item").replaceAll("_", " ").replace(/^./, c => c.toUpperCase()), "warn"];
