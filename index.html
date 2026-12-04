@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-04 18:00 · 3b8a2ad</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-04 18:02 · 55808e3</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-04 18:00 · 3b8a2ad</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-04 18:02 · 55808e3</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -698,7 +698,12 @@ function applyQuotes(){
     if(qt && qt.price != null){ h.price = +qt.price; h.quote_date = qt.price_date;
       h.quote_behind = !!(newest && qt.price_date && String(qt.price_date) < newest);
       h.day = (qt.day_change != null && !h.quote_behind) ? +qt.day_change : null; }
-    h.value = (h.shares||0) * (h.price||0); h.pl = h.avg_cost && h.price ? h.price/h.avg_cost - 1 : null; total += h.value;
+    // P&L includes the distributions paid on the shares still held (dist_ps, from the payload: engines/position_pnl.py).
+    // dist_ps null = the payments were not read: the figure is then price-only, and the cell says so.
+    h.value = (h.shares||0) * (h.price||0);
+    h.pl_price = h.avg_cost && h.price ? h.price/h.avg_cost - 1 : null;
+    h.pl = h.pl_price == null ? null : h.dist_ps != null ? (h.price + h.dist_ps)/h.avg_cost - 1 : h.pl_price;
+    total += h.value;
   });
   D.holdings.forEach(h => h.weight = total ? h.value/total : null);
   D.book_value = total;
@@ -4127,7 +4132,7 @@ async function openName(tk){
       <div><span class="caps">List rank</span><b title="${esc(m.veto_reason || "Place among core names with a QGS rank and no veto; the first 25 are the buy list")}">${!gridOk ? "?" : m.list_rank ?? (m.veto ? "veto" : "—")}</b></div>
       <div><span class="caps">Composite</span><b class="${m.composite != null && +m.composite < 6.5 ? "neg" : ""}">${num(m.composite ?? (h && h.comp))}</b></div>
       ${h ? `<div><span class="caps">Weight</span><b>${pct(h.weight,1,false)}</b></div>
-      <div><span class="caps">P&amp;L</span><b class="${cls(h.pl)}">${pct(h.pl)}</b></div>
+      <div title="${esc(typeof plParts === "function" ? plParts(h) : "")}"><span class="caps">P&amp;L · with distributions</span><b class="${cls(h.pl)}">${pct(h.pl)}</b>${h.dist_n ? ` <span class="muted" style="font-size:var(--fs-xs)">price ${pct(h.pl_price)}</span>` : h.pl != null && h.dist_ps == null ? ` <span class="muted" style="font-size:var(--fs-xs)">price only</span>` : ""}</div>
       <div><span class="caps">Next earnings</span><b style="font-size:var(--fs-base)">${erCell(h.next_er)}</b></div>
       <div><span class="caps">Value</span><b>${usd(h.value)}</b></div>` : ""}
     </div>
@@ -9484,7 +9489,7 @@ function overview(el){
   ${isIC ? "" : `<p class="muted" style="margin:14px 0 0">The holdings below are Integrity Compounders, the equity model inside this portfolio.</p>`}
   <div class="grid g2" style="margin-top:16px">
     ${card("Allocation", "weight by sector → holding · colour = P&L", `<div class="chart tall" id="ovTree"></div>`)}
-    ${card("Position P&L", "unrealized vs average cost", `<div class="chart tall" id="ovPL"></div>`)}
+    ${card("Position P&L", "price and distributions vs average cost", `<div class="chart tall" id="ovPL"></div>`)}
   </div>
   <div style="margin-top:16px">
     ${card("Earnings ahead", "next reports for holdings", `<div class="list" id="ovER"></div>`)}
@@ -9527,7 +9532,7 @@ function overview(el){
   const bySec = {}; H.forEach(h => { const s = h.sector||"Other"; (bySec[s] = bySec[s]||[]).push(h); });
   const plColor = p => p==null ? "#2a3342" : p>=0 ? `rgba(63,207,142,${Math.min(.9,.25+p*1.2)})` : `rgba(239,100,100,${Math.min(.9,.25-p*1.6)})`;
   mk(document.getElementById("ovTree"), {
-    tooltip:{trigger:"item",formatter:p=> p.data.h ? `<b>${p.data.h.tk}</b> ${esc(p.data.h.name)}<br>weight ${pct(p.data.h.weight,1,false)} · P&L ${pct(p.data.h.pl)}` : `<b>${p.name}</b><br>${pct(p.value,1,false)}`},
+    tooltip:{trigger:"item",formatter:p=> p.data.h ? `<b>${p.data.h.tk}</b> ${esc(p.data.h.name)}<br>weight ${pct(p.data.h.weight,1,false)} · P&L ${pct(p.data.h.pl)} with distributions` : `<b>${p.name}</b><br>${pct(p.value,1,false)}`},
     series:[{type:"treemap",roam:false,nodeClick:false,breadcrumb:{show:false},width:"100%",height:"100%",top:0,
       upperLabel:{show:true,height:20,color:C.muted,fontSize:11,backgroundColor:"transparent"},
       itemStyle:{borderColor:"#0a0d12",borderWidth:2,gapWidth:2},
@@ -9565,6 +9570,12 @@ let hFilter = {act:"", trend:"", sector:"", thesis:"", flagged:false};
 // it, the thesis, the result, the next report, and the 200-day state as a RISK descriptor. Quad,
 // timing, the risk range and the factors are one toggle away.
 const HOLD_MONITOR = ["tk","weight","qgs_rank","grade","list_action","thesis_status","pl","next_er","trend"];
+// What a holding's P&L is made of, in words (the title on the cell, and the drawer's line). The figure
+// is price plus the distributions paid on the shares still held, against average cost.
+const plParts = h => h.pl == null ? ""
+  : h.dist_read === false || h.dist_ps == null ? "Price only: this holding's distributions were not read, so none are counted."
+  : !h.dist_n ? `Price against average cost. No distribution has gone ex since the position opened${h.opened ? " on " + h.opened : ""}.`
+  : `Price ${pct(h.pl_price)} plus distributions ${pct(h.pl - h.pl_price)}: $${(+h.dist_ps).toFixed(2)} a share in ${h.dist_n} payment${h.dist_n === 1 ? "" : "s"} since ${h.opened} (latest ex-date ${h.dist_last}).`;
 // The model's row for a holding (rank, list action, veto) comes from the decision grid, which the
 // Book tab loads before it draws. null = the grid could not be read, and the cells say so.
 const mxRow = tk => (typeof LIVE !== "undefined" && LIVE.matrixBy) ? (LIVE.matrixBy[tk] || null) : null;
@@ -9641,7 +9652,7 @@ function drawHoldings(){
   // so all three cannot disagree about how many columns there are. LIVE.suniv is loaded at boot, not
   // per tab, so Holdings needs no extra fetch for it.
   const cols = [["tk","Holding"],["weight","Weight · invested"],["qgs_rank","QGS rank"],["grade","Grade"],["list_action","Action"],
-                ["thesis_status","Thesis"],["pl","P&L"],["next_er","Next ER"],["trend","200-day state · risk"],
+                ["thesis_status","Thesis"],["pl","P&L · with distributions"],["next_er","Next ER"],["trend","200-day state · risk"],
                 ["value","Mkt value"],["_spark","12 mo"],["quad","Quad"],["comp","Composite"],
                 ["align","Alignment"],["timing","Timing"],["range_pos","Risk range"],["implied_cagr","Implied growth"],["fwd_rev","Fwd rev / EPS"],
                 ["mcap","Mkt cap"], ...FACTORS.map(f => ["f_" + f.k, f.label])];
@@ -9697,7 +9708,7 @@ function drawHoldings(){
         list_action: `<td>${!mxOk() ? `<span class="muted" title="The decision grid could not be read">?</span>`
           : actionBadge((mx || {}).list_action, (mx || {}).veto_reason)}</td>`,
         value: `<td class="r mono muted">${usd(h.value)}</td>`,
-        pl: `<td class="r mono ${cls(h.pl)}"${h.quote_behind ? ` title="Priced at its last trade, on ${esc(h.quote_date)}: it has not traded yet today."` : ""}>${pct(h.pl)}${h.quote_behind ? ` <span class="muted" style="font-size:var(--fs-xs)">· last ${esc(String(h.quote_date).slice(5))}</span>` : ""}</td>`,
+        pl: `<td class="r mono ${cls(h.pl)}" title="${esc(plParts(h) + (h.quote_behind ? ` Priced at its last trade, on ${h.quote_date}: it has not traded yet today.` : ""))}">${pct(h.pl)}${h.pl != null && (h.dist_read === false || h.dist_ps == null) ? ` <span class="muted" style="font-size:var(--fs-xs)" title="Distributions not read">· price only</span>` : ""}${h.quote_behind ? ` <span class="muted" style="font-size:var(--fs-xs)">· last ${esc(String(h.quote_date).slice(5))}</span>` : ""}</td>`,
         _spark: `<td><div class="spark" data-spark="${h.tk}"></div></td>`,
         quad: `<td>${quadWord(h.quad)}</td>`,
         comp: `<td class="r mono ${h.comp!=null&&h.comp<6.5?'neg':''}">${num(h.comp)}${floor ? " " + word("floor", "bad lbl", "P2 or P3 below 6.0") : ""}</td>`,
