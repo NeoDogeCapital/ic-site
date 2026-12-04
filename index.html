@@ -568,7 +568,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-04 16:00 · 3d771d7</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-04 17:35 · 3b8a2ad</div>
   </div>
 </section>
 
@@ -605,7 +605,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-04 16:00 · 3d771d7</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-04 17:35 · 3b8a2ad</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -686,9 +686,18 @@ function renderPipeline(){
 function applyQuotes(){
   if(!D) return;
   let total = 0;
+  // A HOLDING THAT HAS NOT TRADED TODAY DOES NOT CARRY YESTERDAY'S MOVE AS TODAY'S (2026-12-04). A quote is
+  // the newest stored bar, and a thinly traded fund (KSPY: 8 to 60 minutes with a trade in a session,
+  // the first often after 10:00) has no bar for today until its first print. Its price is then the
+  // previous close and its day change is the PREVIOUS session's, which the header and the movers card
+  // added into "today". Now: a quote older than the newest session any holding has a quote for has no
+  // day change, and is marked so the table can say when it last traded.
+  const newest = D.holdings.reduce((m, h) => { const q0 = LIVE.quotes[h.tk]; return q0 && q0.price_date && String(q0.price_date) > m ? String(q0.price_date) : m; }, "");
   D.holdings.forEach(h => {
     const qt = LIVE.quotes[h.tk];
-    if(qt && qt.price != null){ h.price = +qt.price; h.day = qt.day_change != null ? +qt.day_change : null; h.quote_date = qt.price_date; }
+    if(qt && qt.price != null){ h.price = +qt.price; h.quote_date = qt.price_date;
+      h.quote_behind = !!(newest && qt.price_date && String(qt.price_date) < newest);
+      h.day = (qt.day_change != null && !h.quote_behind) ? +qt.day_change : null; }
     h.value = (h.shares||0) * (h.price||0); h.pl = h.avg_cost && h.price ? h.price/h.avg_cost - 1 : null; total += h.value;
   });
   D.holdings.forEach(h => h.weight = total ? h.value/total : null);
@@ -699,7 +708,8 @@ function applyQuotes(){
   document.getElementById("asof").textContent =
     (t ? "Prices " + t.toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}) : "Prices —") +
     " · analytics " + new Date(LIVE.builtAt).toLocaleDateString([], {month:"short", day:"numeric"}) +
-    " · today " + (dayPl>=0?"+":"−") + "$" + Math.abs(Math.round(dayPl)).toLocaleString();
+    " · today " + (dayPl>=0?"+":"−") + "$" + Math.abs(Math.round(dayPl)).toLocaleString() +
+    (D.holdings.some(h => h.quote_behind) ? " · no trade yet today: " + D.holdings.filter(h => h.quote_behind).map(h => h.tk).join(", ") : "");
 }
 async function enter(){
   const err = document.getElementById("err");
@@ -9007,6 +9017,50 @@ function pullbackFlags(){
   LIVE.flags.filter(f => f.as_of === newest && f.code === "PULLBACK_IN_LEADER").forEach(f => { out[f.ticker] = f.as_of; });
   return {newest, by: out};
 }
+// THE LIST'S MOVES AND THE OUT BUCKET (db/105). Stored by the grid's own run: each member's rank on
+// the previous session's list ("NR" = it was not on that list) and the names that have left. The page
+// computes none of it. null = the read failed, false = nothing is stored; both are SAID, and a row
+// for another grid than the one on screen draws no arrow at all (old arrows beside new ranks).
+async function loadListChanges(){
+  try{ const r = await qAll("site_buy_list_changes"); LIVE.listChanges = r.length ? r[0] : false; LIVE.listChangesErr = null; }
+  catch(e){ LIVE.listChanges = null; LIVE.listChangesErr = e.message || String(e); }
+}
+function listChangesFor(gridDate){
+  const R = LIVE.listChanges;
+  if(R == null) return {ok: false, note: "The list's rank changes could not be read" + (LIVE.listChangesErr ? " (" + LIVE.listChangesErr + ")" : "") + ". This is a failed read, not an unchanged list."};
+  if(R === false) return {ok: false, note: "No rank changes are stored yet. They are written with the next grid."};
+  const P = typeof R.payload === "string" ? JSON.parse(R.payload) : (R.payload || {});
+  if(String(R.as_of) !== String(gridDate)) return {ok: false, note: `The stored rank changes are for the grid of ${R.as_of}, not the one shown (${gridDate}), so none are drawn.`};
+  return {ok: true, prev: P.prev_as_of || null, first: P.first_list || null, by: Object.fromEntries((P.members || []).map(m => [m.ticker, m])), out: P.out || []};
+}
+function listMove(CH, tk){
+  if(!CH.ok) return `<span class="muted" title="${esc(CH.note)}">?</span>`;
+  const m = CH.by[tk];
+  if(!m) return `<span class="muted" title="This name is not in the stored changes">?</span>`;
+  if(m.was === "unknown") return word("first list", "dim", "There is no earlier list to compare this one with.");
+  if(m.was === "NR") return word("▲ new", "up", `Not on the list of ${CH.prev}.`) + ` <span class="muted" style="font-size:var(--fs-xs)" title="NR: not ranked on the previous list">was NR</span>`;
+  const was = `Was #${m.prev_rank} on the list of ${CH.prev}.`;
+  return m.moved > 0 ? word("▲ " + m.moved, "up", was) : m.moved < 0 ? word("▼ " + (-m.moved), "down", was) : word("=", "flat", "Unchanged. " + was);
+}
+function outBucketCard(M, CH){
+  const wrap = body => `<div id="outbucket" style="margin-top:16px">${body}</div>`;
+  if(!CH.ok) return wrap(card("Out bucket", "names that have left the list", gapBox("The out bucket could not be drawn.", CH.note)));
+  const held = Object.fromEntries(M.filter(r => r.held).map(r => [r.ticker, true]));
+  const nm = Object.fromEntries((D.universe || []).map(u => [u.tk, u.name]));
+  if(!CH.out.length) return wrap(card("Out bucket", "names that have left the list",
+    `<div class="muted">No name has left the list since it began${CH.first ? " on " + esc(CH.first) : ""}.</div>`));
+  const rows = CH.out.map(o => `<tr data-open="${esc(o.ticker)}" tabindex="0" style="cursor:pointer">
+      <td><b>${esc(o.ticker)}</b> <span class="muted" style="font-size:var(--fs-sm)">${esc(nm[o.ticker] || "")}</span>${held[o.ticker] ? " " + word("held", "dim lbl") : ""}</td>
+      <td class="mono">${esc(o.left_on)}</td>
+      <td class="mono">#${o.last_rank}</td>
+      <td class="mono">${o.nights_on}</td>
+      <td class="mono">${o.now_rank != null ? "#" + o.now_rank : `<span class="muted" title="No rank tonight">NR</span>`}</td>
+      <td><span class="muted">${esc(o.why)}</span></td></tr>`).join("");
+  return wrap(card("Out bucket", `${CH.out.length} name${CH.out.length === 1 ? "" : "s"} that left the list and ${CH.out.length === 1 ? "is" : "are"} not back on it · newest first`,
+    `<div class="table-wrap"><table class="tbl"><thead><tr>${["Name", "Left the list", "Last rank on it", "Sessions on it", "Rank now", "Why it is off"]
+        .map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody id="obRows">${rows}</tbody></table></div>
+     <div class="note" style="margin-top:10px">A name leaves the list when a higher-ranked name passes it, when a veto lands on it, or when its score can no longer be computed. Leaving the list sells nothing: a held name stays held unless a veto says otherwise. A name that returns to the list leaves this table. Kept since the list began${CH.first ? " on " + esc(CH.first) : ""}.</div>`));
+}
 function buyListCard(M){
   const L = M.filter(r => r.list_action === "BUY_LIST").sort((a, b) => (a.list_rank ?? 9e9) - (b.list_rank ?? 9e9));
   const nm = Object.fromEntries((D.universe || []).map(u => [u.tk, u.name]));
@@ -9019,9 +9073,12 @@ function buyListCard(M){
     : r.list_defer ? word("Waiting: in a downtrend", "warn", "A new position waits while the name is in a 200-day downtrend. A holding is never sold on trend.")
     : word("Open to buy", "ok");
   const held = L.filter(r => r.held).length, wait = L.filter(r => r.list_defer).length;
+  const CH = listChangesFor(L.length ? L[0].as_of : null);
+  const moves = !CH.ok ? "" : CH.prev == null ? " · the first list, nothing to compare with"
+    : ` · against ${esc(CH.prev)}: ${L.filter(r => (CH.by[r.ticker] || {}).was === "NR").length} new, ${L.filter(r => (CH.by[r.ticker] || {}).moved > 0).length} up, ${L.filter(r => (CH.by[r.ticker] || {}).moved < 0).length} down, ${CH.out.filter(o => o.left_on === String(L[0].as_of)).length} left`;
   const rows = L.map(r => `<tr data-open="${esc(r.ticker)}" tabindex="0" style="cursor:pointer">
       <td class="mono">${r.list_rank ?? "?"}</td>
-      <td><b>${esc(r.ticker)}</b> <span class="muted" style="font-size:var(--fs-sm)">${esc(nm[r.ticker] || "")}</span></td>
+      <td><b>${esc(r.ticker)}</b> <span class="muted" style="font-size:var(--fs-sm)">${esc(nm[r.ticker] || "")}</span> <span style="margin-left:6px">${listMove(CH, r.ticker)}</span></td>
       <td>${status(r)}</td>
       <td class="mono" title="Quality Growth Score × 10,000">${r.qgs == null ? "?" : num(r.qgs * 1e4, 1)}</td>
       <td title="${esc(r.grade_reason || "")}">${esc(r.grade || "—")}</td>
@@ -9029,11 +9086,12 @@ function buyListCard(M){
       <td>${r.veto ? badge("veto", r.veto, {title: r.veto_reason || ""}) : `<span class="muted">none</span>`}</td>
       <td>${trendWord(r.trend)}</td>
       <td>${flagCell(r.ticker)}</td></tr>`).join("");
-  return card("The buy list", `${L.length} names · ${held} held · ${L.length - held - wait} open to buy · ${wait} waiting in a downtrend`,
+  return card("The buy list", `${L.length} names · ${held} held · ${L.length - held - wait} open to buy · ${wait} waiting in a downtrend${moves}`,
     (L.length ? `<div class="table-wrap"><table class="tbl"><thead><tr>${["#", "Name", "Status", "QGS", "Grade", "Composite", "Veto", "200-day state · risk", "Entry flag"]
         .map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody id="blRows">${rows}</tbody></table></div>`
       : gapBox("No name carries the buy-list action.", "The grid may not have written the list columns. This is not an empty list.")) +
-    `<div class="note" style="margin-top:12px">The list is the highest-ranked core names on Quality Growth Score that no veto holds down. A name is on it because of its rank, not its chart: the 200-day state is shown as a risk descriptor and only delays a new entry. The entry flag is the one timing signal with a test behind it, and that test was suggestive, not conclusive.${
+    (CH.ok ? "" : `<div class="muted" style="margin-top:10px">${esc(CH.note)}</div>`) +
+    `<div class="note" style="margin-top:12px">The mark beside a name is its move in rank since the previous session's list: ▲ up, ▼ down, = unchanged; a name that was not on that list was NR (not ranked on it). The list is the highest-ranked core names on Quality Growth Score that no veto holds down. A name is on it because of its rank, not its chart: the 200-day state is shown as a risk descriptor and only delays a new entry. The entry flag is the one timing signal with a test behind it, and that test was suggestive, not conclusive.${
       PF && PF.newest ? ` Flags are for the ${esc(PF.newest)} session.` : ""}</div>`);
 }
 function offListCard(M){
@@ -9049,6 +9107,7 @@ function offListCard(M){
 async function buyList(el){
   el.innerHTML = head("Buy list", "What the model would own", `<span class="muted">loading…</span>`);
   await ensureMatrix();
+  await loadListChanges();
   if(!LIVE.matrixOk){
     el.innerHTML = head("Buy list", "What the model would own", "") +
       gapBox("The decision grid did not load.", `So there is no list to show${LIVE.matrixErr ? " (" + LIVE.matrixErr + ")" : ""}. This is a failed read, not an empty list.`);
@@ -9056,9 +9115,9 @@ async function buyList(el){
   }
   const M = LIVE.matrix;
   el.innerHTML = head("Buy list", "What the model would own", `<span class="muted">grid of ${esc(M[0].as_of || "?")} · rules ${esc(M[0].method || "?")}</span>`) +
-    buyListCard(M) + offListCard(M) +
+    buyListCard(M) + outBucketCard(M, listChangesFor(M[0].as_of)) + offListCard(M) +
     `<div class="muted" style="margin-top:12px">Every tracked name (${M.length}, with every column and the quad map) is on <a href="#universe">Universe</a>.</div>`;
-  el.querySelectorAll("#blRows tr[data-open]").forEach(tr => tr.onclick = () => openName(tr.dataset.open));
+  el.querySelectorAll("#blRows tr[data-open], #obRows tr[data-open]").forEach(tr => tr.onclick = () => openName(tr.dataset.open));
   await section(el, "What the model would change", b => proposal(b), `<span class="muted">adds, exits and keeps</span>`);
 }
 
@@ -9638,7 +9697,7 @@ function drawHoldings(){
         list_action: `<td>${!mxOk() ? `<span class="muted" title="The decision grid could not be read">?</span>`
           : actionBadge((mx || {}).list_action, (mx || {}).veto_reason)}</td>`,
         value: `<td class="r mono muted">${usd(h.value)}</td>`,
-        pl: `<td class="r mono ${cls(h.pl)}">${pct(h.pl)}</td>`,
+        pl: `<td class="r mono ${cls(h.pl)}"${h.quote_behind ? ` title="Priced at its last trade, on ${esc(h.quote_date)}: it has not traded yet today."` : ""}>${pct(h.pl)}${h.quote_behind ? ` <span class="muted" style="font-size:var(--fs-xs)">· last ${esc(String(h.quote_date).slice(5))}</span>` : ""}</td>`,
         _spark: `<td><div class="spark" data-spark="${h.tk}"></div></td>`,
         quad: `<td>${quadWord(h.quad)}</td>`,
         comp: `<td class="r mono ${h.comp!=null&&h.comp<6.5?'neg':''}">${num(h.comp)}${floor ? " " + word("floor", "bad lbl", "P2 or P3 below 6.0") : ""}</td>`,
