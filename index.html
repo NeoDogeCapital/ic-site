@@ -441,6 +441,52 @@ sup.srank{font:600 var(--fs-xs) var(--mono);color:var(--brand);margin-left:1px}
 .qfail b{color:var(--red)}
 @media (max-width:640px){ .qrow{grid-template-columns:minmax(0,1fr)} .qmeta{justify-content:flex-start} }
 .gap{border:1px dashed var(--line);border-radius:var(--r-md);padding:12px 14px;color:var(--muted)}
+/* note pictures (memo_tab.js): every figure is stored with the note; the page only draws */
+.nv{margin:14px 0 4px}
+.nvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px}
+.nvp{border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;background:rgba(255,255,255,.015);min-width:0}
+.nvp.wide{grid-column:1/-1}
+.nvp>.caps{margin-bottom:9px;letter-spacing:.12em}
+.nvsub{font-size:var(--fs-sm);margin-top:6px;line-height:1.45}
+.nvtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px}
+.nvtile{min-width:0}
+.nvtile .caps{letter-spacing:.1em}
+.nvval{font-size:var(--fs-xl);font-weight:650;font-variant-numeric:tabular-nums;margin-top:3px;line-height:1.2}
+.nvdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.nvkey{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.nvbars{display:grid;gap:5px}
+.nvrow{display:grid;grid-template-columns:minmax(84px,36%) minmax(40px,1fr) auto;gap:9px;align-items:center;font-size:var(--fs-md);min-height:20px}
+.nvrow.pair{min-height:30px}
+.nvlab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nvnum{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;font-size:var(--fs-sm)}
+.nvtrack{position:relative;height:12px;display:block}
+.nvtrack.thin{height:7px;margin:2px 0}
+.nvtrack.range{height:12px;background:var(--line);border-radius:6px}
+.nvstack{display:block}
+.nvbar{position:absolute;top:0;bottom:0;border-radius:0 4px 4px 0;min-width:2px}
+.nvzero{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--line2)}
+.nvref{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text);opacity:.75}
+.nvmeter{padding-top:4px}
+.nvmtrack{position:relative;height:12px;background:var(--line);border-radius:6px}
+.nvmfill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;opacity:.55}
+.nvmmark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);opacity:.6}
+.nvmdot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:var(--text);border:2px solid var(--bg);transform:translate(-50%,-50%)}
+.nvmscale{position:relative;height:14px;font:var(--fs-xs) var(--mono);color:var(--dim);margin-top:5px}
+.nvmscale span{position:absolute;transform:translateX(-50%)} .nvmscale span:first-child{transform:none;left:0}
+.nvmscale span:last-child{transform:translateX(-100%)}
+.nvtbl td:first-child{white-space:nowrap}
+.nvlev{margin-top:12px;border-left:2px solid var(--brand,#af6452);padding:2px 0 2px 14px}
+.nvlev ul,.memolev ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.nvlev li,.memolev li{line-height:1.5;font-size:var(--fs-md)}
+.memolev{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px 26px}
+.memoglance{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.memoglance li{display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:12px;align-items:start;line-height:1.45}
+.memoglance .fbtn{text-align:left;white-space:normal}
+.poschart{width:100%;max-width:780px;height:auto;display:block}
+.poschart .pax{font:11px var(--mono);fill:var(--dim)}
+.posbtns{display:flex;gap:6px;flex-wrap:wrap}
+@media (max-width:640px){ .memoglance li{grid-template-columns:1fr;gap:4px} .nvrow{grid-template-columns:minmax(56px,30%) 1fr auto} }
+
 .gap b{color:var(--text)}
 .hyp{padding:12px 2px;border-top:1px solid var(--line)}
 .hyp:first-child{border-top:0}
@@ -568,7 +614,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-16 18:00 · 7309e11</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-16 18:45 · f17c651</div>
   </div>
 </section>
 
@@ -581,6 +627,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
     </div>
     <nav class="tabs" id="tabs">
       <a href="#today" data-v="today">Today</a>
+      <a href="#memo" data-v="memo">Memo</a>
       <a href="#book" data-v="book">Book</a>
       <a href="#buylist" data-v="buylist">Buy list</a>
       <span class="navgrp">Research</span>
@@ -605,7 +652,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-16 18:00 · 7309e11</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-16 18:45 · f17c651</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -8063,6 +8110,8 @@ async function overlayTab(el){
   const grab = async read => { try{ return {rows: await read()}; }catch(e){ return {error: e.message || String(e)}; } };
   const [Q, F, BT, SPECR] = await Promise.all([grab(() => qAll("site_decision_queue")), grab(() => qAll("site_option_forward")), grab(() => q("site_overlay_backtest")), grab(() => q("site_spec_setups"))]);
   const SPEC = SPECR.error ? {error: SPECR.error} : {row: (SPECR.rows || [])[0] || null};
+  const POS = typeof loadPositioning === "function" ? await loadPositioning() : null;
+  const posNote = (LIVE.briefs || []).filter(x => x.kind === "positioning")[0];
   const head_ = document.querySelector("header.top");
   if(head_) el.style.setProperty("--ov-top", (head_.getBoundingClientRect().height + 6) + "px");
   el.innerHTML = head("Options overlay", title, `<span class="muted">session ${esc(row.as_of)} · ${how} · nothing here is an order</span>`) +
@@ -8070,7 +8119,9 @@ async function overlayTab(el){
     ovBar(P) + ovTonight(row, P, Q) +
     `<div style="margin-top:16px">${note ? optionsNote(note, row.as_of) : gapBox("Frinz has not written a memo for this session.", "The nightly job writes it after the pricing; everything else here is priced without it.")}</div>
      <div style="margin-top:16px">${ovStrategiesCard(P)}</div>
-     <div style="margin-top:16px">${ovForward(F)}</div>`;
+     <div style="margin-top:16px">${ovForward(F)}</div>
+     ${typeof posBoard === "function" ? sectionHead("Positioning and volatility") + (posNote ? positioningNote(posNote, row.as_of) : "") + `<div id="posbox" style="margin-top:16px">${posBoard(POS)}</div>` : ""}`;
+  if(typeof posWire === "function") posWire(el.querySelector ? el.querySelector("#posbox") : null, POS);
   ovWireStrategies(el, P, BT.error ? {error: BT.error} : {rows: BT.rows}, SPEC, note);
 }
 /* ═══ PAPER TRADING: EVERY STRATEGY, AND THE BUY-LIST RULE REPLAYED (2026-11-23) ═════════════
@@ -8559,9 +8610,9 @@ function memoTechnicals(row, anchor){
   </div>`;
 }
 /* ═══ THE DAILY NOTES: one renderer per note ══════════════════════════════
-   The Memo tab is gone (V14, 2026-11-22): the notes are sections of the daily brief on the Today
-   tab, composed by dailyBrief() in v14.js. This file keeps the per-note renderers and the state the
-   day arrows and the bell's jump use. */
+   The Memo tab is back (2026-12-16, memo_tab.js): it composes these renderers, puts each note's pictures
+   under its headline and adds the option-positioning board. This file keeps the per-note renderers and
+   the state the day arrows and the bell's jump use. */
 let memoIdx = 0;
 let memoJump = null;     // {date, to}: set by the bell so the Memo opens on that session and scrolls to a card
 function memoDates(){
@@ -8616,6 +8667,403 @@ function memoEvening(row, anchor){
     ${briefBody(row.payload)}
   </div>`;
 }
+/* ═══ THE MEMO TAB: every note for a session, pictures first (2026-12-16) ═══════════════════════
+ *
+ * Niko, 2026-12-16: "i also want to add a Memo tab back that has them all on there.. i want these note's each
+ * to also be a bit more visual and descriptive to help make allocation decisions. In addition, I want to have
+ * Frinz's note include an analysis of options chain for indexes".
+ *
+ * THREE THINGS LIVE HERE
+ *   noteVisual(v)        draws the block scripts/note_visuals.py stored beside a note (ic_daily_brief.visual):
+ *                        six kinds of picture and the "what it bears on" lines. THE PAGE COMPUTES NOTHING: every
+ *                        figure and every sentence in the block was computed from the note's own input packet.
+ *   posBoard(row)        the option-positioning board, from site_option_positioning: what expires, open interest
+ *                        by expiry and by strike, implied volatility, the volatility indexes, the holdings, and
+ *                        what changed against the previous stored night.
+ *   memoTab(el)          the tab: the session at a glance, what it bears on, then each note with its pictures.
+ *
+ * ⚠ A NOTE WITH NO BLOCK IS DRAWN WITHOUT PICTURES, never with empty ones. A picture kind this file does not know
+ * is named, not dropped. A failed load of the positioning row is a named gap.
+ * ⚠ Text wears the text colours; a tone colours the MARK only. The four tones are the page's (ok, warn, bad, none).
+ * ═══════════════════════════════════════════════════════════════════════════════════════════ */
+const NV_TONE = t => t === "ok" ? C.green : t === "bad" ? C.red : t === "warn" ? C.amber : C.accent2;
+const nvFmt = (v, unit) => v == null || isNaN(v) ? "—"
+  : unit === "pct" ? (v * 100).toFixed(Math.abs(v) < 0.02 ? 2 : 1) + "%"
+  : unit === "usd" ? (v < 0 ? "-$" : "$") + Math.abs(Math.round(v)).toLocaleString()
+  : (Math.abs(v) >= 100 || Number.isInteger(v) ? Math.round(v).toLocaleString() : Number(v).toFixed(2));
+// an SVG hover label. Spelled in two pieces: build_live.py patches the page's own title tag by counting how often it appears.
+const nvTip = t => "<ti" + "tle>" + t + "</ti" + "tle>";
+const nvNarrow = () => typeof window !== "undefined" && window.innerWidth < 640;
+
+function nvTiles(p){
+  return `<div class="nvtiles">${p.items.map(t => `<div class="nvtile"><div class="caps">${esc(t.label || "")}</div>
+    <div class="nvval"><i class="nvdot" style="background:${t.tone ? NV_TONE(t.tone) : "transparent"}"></i>${esc(String(t.value ?? "—"))}</div>
+    ${t.sub ? `<div class="muted nvsub">${esc(t.sub)}</div>` : ""}</div>`).join("")}</div>`;
+}
+// horizontal bars from zero on one shared scale; a reference line is drawn across every row
+function nvBars(p){
+  const vals = p.items.map(x => x.value).filter(v => v != null && !isNaN(v));
+  const ref = p.line && p.line.at != null ? p.line.at : null;
+  const lo = Math.min(0, ...vals, ref ?? 0), hi = Math.max(0, ...vals, ref ?? 0), span = (hi - lo) || 1;
+  const X = v => ((v - lo) / span) * 100;
+  return `<div class="nvbars">${p.items.map(x => {
+    const v = x.value, a = X(Math.min(0, v)), w = Math.abs(X(v) - X(0));
+    return `<div class="nvrow" title="${esc(x.label)}: ${nvFmt(v, p.unit)}${x.note ? " · " + esc(x.note) : ""}">
+      <span class="nvlab">${esc(x.label)}</span>
+      <span class="nvtrack"><i class="nvzero" style="left:${X(0)}%"></i>${ref == null ? "" : `<i class="nvref" style="left:${X(ref)}%"></i>`}
+        <i class="nvbar" style="left:${a}%;width:${Math.max(w, 0.6)}%;background:${NV_TONE(x.tone)}"></i></span>
+      <span class="nvnum">${nvFmt(v, p.unit)}${x.note ? ` <span class="muted">${esc(x.note)}</span>` : ""}</span></div>`; }).join("")}</div>
+    ${ref == null ? "" : `<div class="muted nvsub"><i class="nvkey" style="background:${C.text}"></i>${esc(p.line.label || "reference")}${/\d/.test(p.line.label || "") ? "" : " at " + nvFmt(ref, p.unit)}</div>`}`;
+}
+// two values a row on one shared scale: the first in the accent, the second in grey
+function nvPairs(p){
+  const vals = p.items.flatMap(x => [x.a, x.b]).filter(v => v != null && !isNaN(v));
+  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = (hi - lo) || 1, X = v => ((v - lo) / span) * 100;
+  const bar = (v, col) => v == null || isNaN(v) ? `<span class="nvtrack thin"></span>`
+    : `<span class="nvtrack thin"><i class="nvzero" style="left:${X(0)}%"></i><i class="nvbar" style="left:${X(Math.min(0, v))}%;width:${Math.max(Math.abs(X(v) - X(0)), 0.6)}%;background:${col}"></i></span>`;
+  return `<div class="muted nvsub" style="margin:0 0 6px"><i class="nvkey" style="background:${C.accent2}"></i>${esc(p.a || "A")} &nbsp; <i class="nvkey" style="background:${C.dim}"></i>${esc(p.b || "B")}</div>
+    <div class="nvbars">${p.items.map(x => `<div class="nvrow pair" title="${esc(x.label)}: ${esc(p.a || "A")} ${nvFmt(x.a, p.unit)} · ${esc(p.b || "B")} ${nvFmt(x.b, p.unit)}">
+      <span class="nvlab">${esc(x.label)}</span>
+      <span class="nvstack">${bar(x.a, C.accent2)}${bar(x.b, C.dim)}</span>
+      <span class="nvnum"><b>${nvFmt(x.a, p.unit)}</b><br><span class="muted">${nvFmt(x.b, p.unit)}</span></span></div>`).join("")}</div>`;
+}
+function nvMeter(p){
+  const lo = p.min ?? 0, hi = p.max ?? 100, X = v => Math.max(0, Math.min(100, ((v - lo) / ((hi - lo) || 1)) * 100));
+  return `<div class="nvmeter"><div class="nvmtrack"><i class="nvmfill" style="width:${X(p.value)}%;background:${NV_TONE(p.tone)}"></i>
+      ${(p.marks || []).map(m => `<i class="nvmmark" style="left:${X(m.at)}%" title="${esc(m.label || "")}"></i>`).join("")}
+      <i class="nvmdot" style="left:${X(p.value)}%"></i></div>
+    <div class="nvmscale"><span>${lo}</span>${(p.marks || []).map(m => `<span style="left:${X(m.at)}%">${m.at}</span>`).join("")}<span style="left:100%">${hi}</span></div>
+    <div class="nvval" style="margin-top:14px">${Number(p.value).toFixed(1)} <span class="muted" style="font-size:var(--fs-md);font-weight:500">${esc(p.label || "")}</span></div>
+    <div class="muted nvsub">${(p.marks || []).map(m => esc(m.label || "")).join(" · ")}</div></div>`;
+}
+function nvRanges(p){
+  return `<div class="nvbars">${p.items.map(x => {
+    const span = (x.hi - x.lo) || 1, X = v => Math.max(-4, Math.min(104, ((v - x.lo) / span) * 100));
+    const pos = (x.value - x.lo) / span;
+    return `<div class="nvrow" title="${esc(x.label)}: close ${nvFmt(x.value)} in ${nvFmt(x.lo)} to ${nvFmt(x.hi)}${x.ref == null ? "" : ` · ${esc(x.ref_label || "reference")} ${nvFmt(x.ref)}`}">
+      <span class="nvlab">${esc(x.label)}</span>
+      <span class="nvtrack range">${x.ref == null ? "" : `<i class="nvref" style="left:${X(x.ref)}%"></i>`}<i class="nvmdot" style="left:${X(x.value)}%;background:${pos < 0.34 ? C.green : pos > 0.66 ? C.amber : C.text}"></i></span>
+      <span class="nvnum">${nvFmt(x.value)} <span class="muted">${Math.round(pos * 100)}% of the way up</span></span></div>`; }).join("")}</div>`;
+}
+function nvRows(p){
+  const cell = v => v == null ? "—" : typeof v === "number" ? (Number.isInteger(v) ? String(v) : v.toFixed(3).replace(/0+$/, "").replace(/\.$/, "")) : esc(String(v));
+  return `<div class="table-wrap"><table class="tbl nvtbl"><thead><tr>${p.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${
+    p.rows.map((r, i) => `<tr>${r.map((c, j) => `<td>${j === 0 && p.tones && p.tones[i] ? `<i class="nvdot" style="background:${NV_TONE(p.tones[i])}"></i>` : ""}${cell(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+const NV_DRAW = {tiles: nvTiles, bars: nvBars, pairs: nvPairs, meter: nvMeter, ranges: nvRanges, rows: nvRows};
+function nvPanel(p){
+  const draw = NV_DRAW[p.type];
+  const wide = p.type === "rows" || (p.type === "tiles" && (p.items || []).length > 3);
+  return `<div class="nvp${wide ? " wide" : ""}"><div class="caps">${esc(p.title || "")}</div>
+    ${draw ? draw(p) : `<div class="gap">This picture is of a kind the page does not draw (${esc(String(p.type))}).</div>`}
+    ${p.caption ? `<div class="muted nvsub">${esc(p.caption)}</div>` : ""}</div>`;
+}
+function nvLevers(levers){
+  if(!levers || !levers.length) return "";
+  return `<div class="nvlev"><div class="caps">What it bears on</div><ul>${levers.map(l =>
+    `<li><i class="nvdot" style="background:${l.tone ? NV_TONE(l.tone) : C.dim}"></i><b>${esc(l.lever)}.</b> ${esc(l.fact)}</li>`).join("")}</ul></div>`;
+}
+/* The block for one note. Nothing stored = nothing drawn (the note still is). */
+function noteVisual(row){
+  const v = row && row.visual;
+  if(!v || !Array.isArray(v.panels)) return "";
+  return `<div class="nv"><div class="nvgrid">${v.panels.map(nvPanel).join("")}</div>${nvLevers(v.levers)}</div>`;
+}
+
+/* ── THE POSITIONING BOARD ────────────────────────────────────────────────────────── */
+let posSym = null;
+const posBn = v => v == null || isNaN(v) ? "—" : (v < 0 ? "-$" : "$") + (Math.abs(v) >= 1e12 ? (Math.abs(v) / 1e12).toFixed(2) + "tn" : (Math.abs(v) / 1e9).toFixed(1) + "bn");
+const posPct = (v, dp = 0) => v == null || isNaN(v) ? "—" : (v * 100).toFixed(dp) + "%";
+const posK = v => v == null || isNaN(v) ? "—" : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2) + "m" : Math.abs(v) >= 1e3 ? Math.round(v / 1e3) + "k" : String(Math.round(v));
+function posDelta(ch, key, fmt){
+  const c = ch && ch[key];
+  if(!c) return `<span class="muted">no earlier night</span>`;
+  const d = c.change, s = d > 0 ? "+" : "";
+  return `<span class="muted">${s}${fmt(d)} on the night</span>`;
+}
+// open interest by expiry: calls up, puts down, the next monthly expiry marked
+function posExpiryChart(S){
+  const rows = (S.by_expiry || []).filter(r => r.call_oi + r.put_oi > 0);
+  if(!rows.length) return gapBox("No expiry carries open interest in what was read.", "");
+  const narrow = nvNarrow(), W = narrow ? 360 : 680, H = 230, L = 44, R = 8, T = 18, B = 46;
+  const max = Math.max(...rows.map(r => Math.max(r.call_oi, r.put_oi))), bw = (W - L - R) / rows.length, mid = T + (H - T - B) / 2, sc = (H - T - B) / 2 / (max || 1);
+  const opex = S.opex && S.opex.date, oi = rows.findIndex(r => r.expiry === opex);
+  const every = Math.ceil(rows.length / (narrow ? 6 : 12));
+  const lab = i => i === oi || (i % every === 0 && (oi < 0 || Math.abs(i - oi) > (narrow ? 2 : 1)));
+  return `<svg viewBox="0 0 ${W} ${H}" class="poschart" role="img" aria-label="Open interest by expiry">
+    <line x1="${L}" x2="${W - R}" y1="${mid}" y2="${mid}" stroke="${C.line}"/>
+    <text x="${L - 6}" y="${T + 8}" text-anchor="end" class="pax">${posK(max)}</text><text x="${L - 6}" y="${H - B}" text-anchor="end" class="pax">${posK(max)}</text>
+    <text x="${L}" y="${T - 5}" class="pax">calls</text><text x="${L}" y="${H - B + 13}" class="pax">puts</text>
+    ${rows.map((r, i) => { const x = L + i * bw + 1, w = Math.max(bw - 2, 1.5), on = r.expiry === opex;
+      return `<g>${nvTip(`${r.expiry} (${r.days} days${r.monthly ? ", monthly" : ""}): ${r.call_oi.toLocaleString()} calls, ${r.put_oi.toLocaleString()} puts open`)}
+        ${on ? `<rect x="${x - 1}" y="${T}" width="${w + 2}" height="${H - T - B}" fill="${C.amber}" opacity=".10"/>` : ""}
+        <rect x="${x}" y="${mid - r.call_oi * sc}" width="${w}" height="${Math.max(r.call_oi * sc - 1, 0)}" rx="1.5" fill="${C.accent2}" opacity="${on ? 1 : .7}"/>
+        <rect x="${x}" y="${mid + 1}" width="${w}" height="${Math.max(r.put_oi * sc - 1, 0)}" rx="1.5" fill="${C.gold}" opacity="${on ? 1 : .7}"/>
+        ${lab(i) ? `<text x="${x + w / 2}" y="${H - B + 26}" text-anchor="middle" class="pax" ${on ? `fill="${C.text}" font-weight="600"` : ""}>${r.expiry.slice(5)}</text>` : ""}
+        ${on ? `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" class="pax" fill="${C.amber}">monthly expiry</text>` : ""}</g>`; }).join("")}
+  </svg>`;
+}
+// open interest by strike near the price; the darker part is what expires at the next monthly expiry
+function posStrikeChart(S){
+  const rows = ((S.by_strike || {}).rows || []);
+  if(!rows.length) return gapBox("No strike near the price carries open interest in what was read.", "");
+  const narrow = nvNarrow(), W = narrow ? 360 : 680, H = 240, L = 44, R = 8, T = 18, B = 40;
+  const max = Math.max(...rows.map(r => Math.max(r.call_oi, r.put_oi))), bw = (W - L - R) / rows.length, mid = T + (H - T - B) / 2, sc = (H - T - B) / 2 / (max || 1);
+  const step = (S.by_strike || {}).step || 1, sx = L + ((S.spot - rows[0].strike) / step + 0.5) * bw;
+  const every = Math.ceil(rows.length / (narrow ? 6 : 12));
+  return `<svg viewBox="0 0 ${W} ${H}" class="poschart" role="img" aria-label="Open interest by strike">
+    <line x1="${L}" x2="${W - R}" y1="${mid}" y2="${mid}" stroke="${C.line}"/>
+    <text x="${L - 6}" y="${T + 8}" text-anchor="end" class="pax">${posK(max)}</text><text x="${L - 6}" y="${H - B}" text-anchor="end" class="pax">${posK(max)}</text>
+    <text x="${L}" y="${T - 5}" class="pax">calls</text><text x="${L}" y="${H - B + 13}" class="pax">puts</text>
+    ${rows.map((r, i) => { const x = L + i * bw + 1, w = Math.max(bw - 2, 1.5);
+      return `<g>${nvTip(`${r.strike}: ${r.call_oi.toLocaleString()} calls, ${r.put_oi.toLocaleString()} puts open; at the monthly expiry ${r.call_oi_opex.toLocaleString()} calls, ${r.put_oi_opex.toLocaleString()} puts`)}
+        <rect x="${x}" y="${mid - r.call_oi * sc}" width="${w}" height="${Math.max(r.call_oi * sc - 1, 0)}" rx="1.5" fill="${C.accent2}" opacity=".45"/>
+        <rect x="${x}" y="${mid - r.call_oi_opex * sc}" width="${w}" height="${Math.max(r.call_oi_opex * sc - 1, 0)}" rx="1.5" fill="${C.accent2}"/>
+        <rect x="${x}" y="${mid + 1}" width="${w}" height="${Math.max(r.put_oi * sc - 1, 0)}" rx="1.5" fill="${C.gold}" opacity=".45"/>
+        <rect x="${x}" y="${mid + 1}" width="${w}" height="${Math.max(r.put_oi_opex * sc - 1, 0)}" rx="1.5" fill="${C.gold}"/>
+        ${i % every === 0 ? `<text x="${x + w / 2}" y="${H - B + 26}" text-anchor="middle" class="pax">${r.strike}</text>` : ""}</g>`; }).join("")}
+    <line x1="${sx}" x2="${sx}" y1="${T}" y2="${H - B}" stroke="${C.text}" stroke-dasharray="3 3"/>
+    <text x="${sx}" y="${H - 4}" text-anchor="middle" class="pax" fill="${C.text}">price ${Number(S.spot).toLocaleString(undefined, {maximumFractionDigits: 2})}</text>
+  </svg>`;
+}
+// implied volatility by expiry: the 0.25-delta put, at the money, the 0.25-delta call
+function posVolChart(S){
+  const rows = (S.by_expiry || []).filter(r => r.atm_iv != null && r.days >= 2);
+  if(rows.length < 2) return gapBox("Too few expiries carry an at-the-money volatility to draw a curve.", "");
+  const narrow = nvNarrow(), W = narrow ? 360 : 680, H = 220, L = 40, R = narrow ? 62 : 84, T = 12, B = 30;
+  const all = rows.flatMap(r => [r.atm_iv, r.put25_iv, r.call25_iv]).filter(v => v != null);
+  const lo = Math.min(...all) * 0.95, hi = Math.max(...all) * 1.05, dmax = Math.max(...rows.map(r => r.days));
+  const X = d => L + (Math.sqrt(d) / Math.sqrt(dmax)) * (W - L - R), Y = v => T + (1 - (v - lo) / ((hi - lo) || 1)) * (H - T - B);
+  const line = (key, col, label) => { const pts = rows.filter(r => r[key] != null); if(pts.length < 2) return "";
+    const last = pts[pts.length - 1];
+    return `<polyline fill="none" stroke="${col}" stroke-width="2" points="${pts.map(r => `${X(r.days).toFixed(1)},${Y(r[key]).toFixed(1)}`).join(" ")}"/>
+      ${pts.map(r => `<circle cx="${X(r.days).toFixed(1)}" cy="${Y(r[key]).toFixed(1)}" r="4" fill="transparent">${nvTip(`${r.expiry} (${r.days} days): ${label} ${(r[key] * 100).toFixed(1)}%`)}</circle>`).join("")}
+      <text x="${X(last.days) + 6}" y="${Y(last[key]) + 4}" class="pax" fill="${C.text}">${label} ${(last[key] * 100).toFixed(1)}%</text>`; };
+  const ticks = [7, 30, 60, 90, 120, 180].filter(d => d <= dmax);
+  return `<svg viewBox="0 0 ${W} ${H}" class="poschart" role="img" aria-label="Implied volatility by expiry">
+    ${[lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.line}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" class="pax">${(v * 100).toFixed(0)}%</text>`).join("")}
+    ${ticks.map(d => `<text x="${X(d)}" y="${H - 8}" text-anchor="middle" class="pax">${d}d</text>`).join("")}
+    ${line("put25_iv", C.gold, "put")}${line("atm_iv", C.text, "at the money")}${line("call25_iv", C.accent2, "call")}
+  </svg>`;
+}
+function posHistory(P, sym){
+  const H = ((P.history || {})[sym] || []);
+  if(H.length < 2) return `<div class="note" data-nofold>The night-by-night lines start here: ${H.length ? "one night is stored" : "no night is stored"}, and a line needs two.</div>`;
+  const spark = (key, label, fmt) => { const pts = H.filter(h => h[key] != null); if(pts.length < 2) return "";
+    const W = 220, Hh = 54, lo = Math.min(...pts.map(h => h[key])), hi = Math.max(...pts.map(h => h[key])), sp = (hi - lo) || 1;
+    return `<div class="nvtile"><div class="caps">${label}</div><svg viewBox="0 0 ${W} ${Hh}" class="poschart" style="max-width:${W}px"><polyline fill="none" stroke="${C.accent2}" stroke-width="2" points="${
+      pts.map((h, i) => `${(4 + i / (pts.length - 1) * (W - 8)).toFixed(1)},${(6 + (1 - (h[key] - lo) / sp) * (Hh - 12)).toFixed(1)}`).join(" ")}"/></svg>
+      <div class="muted nvsub">${fmt(pts[0][key])} on ${pts[0].d.slice(5)} → <b style="color:${C.text}">${fmt(pts[pts.length - 1][key])}</b></div></div>`; };
+  return `<div class="nvtiles">${spark("pc_oi", "Puts per call, open interest", v => v.toFixed(2))}${spark("iv30", "30-day implied volatility", v => (v * 100).toFixed(1) + "%")}
+    ${spark("skew30", "Put less call volatility", v => (v * 100).toFixed(1) + " pts")}${spark("put_delta_usd", "Put delta", posBn)}</div>`;
+}
+function posChanges(S, prev){
+  const ch = S.changes;
+  if(!ch) return gapBox("No change is known.", prev ? "This instrument has no row on the previous stored night." : "This is the first stored night; a change needs two.");
+  const names = {call_oi: ["Calls open", posK], put_oi: ["Puts open", posK], pc_oi: ["Puts per call, open", v => v.toFixed(2)], call_vol: ["Calls traded", posK], put_vol: ["Puts traded", posK],
+    pc_vol: ["Puts per call, traded", v => v.toFixed(2)], put_delta_usd: ["Put delta", posBn], call_delta_usd: ["Call delta", posBn], net_delta_usd: ["Net delta", posBn],
+    gamma_usd: ["Gamma for a 1% move", posBn], iv30: ["30-day implied volatility", v => (v * 100).toFixed(1) + "%"], skew30: ["Put less call volatility", v => (v * 100).toFixed(1) + " pts"],
+    opex_put_delta_usd: ["Put delta at the monthly expiry", posBn], opex_put_oi: ["Puts open at the monthly expiry", posK], opex_call_oi: ["Calls open at the monthly expiry", posK]};
+  const rows = Object.entries(names).filter(([k]) => ch[k]).map(([k, [label, f]]) => { const c = ch[k];
+    return [label, f(c.prev), `<b>${f(c.now)}</b>`, `${c.change > 0 ? "+" : ""}${f(c.change)}`, c.pct == null ? "—" : `${c.pct > 0 ? "+" : ""}${(c.pct * 100).toFixed(1)}%`]; });
+  return tbl(["", `On ${esc(prev || "the night before")}`, "Tonight", "Change", "%"], rows);
+}
+function posVolMarkets(P){
+  const V = P.vol || {}, I = V.indexes || {};
+  const names = {vix9d: "VIX 9-day", vix: "VIX (30-day)", vix3m: "VIX 3-month", vix6m: "VIX 6-month", vvix: "VVIX (volatility of the VIX)", skew_index: "SKEW index", move: "MOVE (Treasury volatility)"};
+  const sgn = v => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2);
+  const rows = Object.keys(names).filter(k => I[k]).map(k => { const x = I[k], p = x.pct_1y;
+    return [names[k], `<b>${x.level.toFixed(2)}</b>`, sgn(x.change_1d), sgn(x.change_5d),
+      p == null ? "—" : `<span class="nvtrack thin" style="display:inline-block;width:90px;vertical-align:middle"><i class="nvbar" style="left:0;width:${(p * 100).toFixed(0)}%;background:${p >= 0.8 ? C.red : C.accent2}"></i></span> ${posPct(p)}`,
+      x.median_1y == null ? "—" : x.median_1y.toFixed(2)]; });
+  const T = V.term || {}, term = [["vix_over_vix9d", "VIX over VIX 9-day"], ["vix3m_over_vix", "VIX 3-month over VIX"], ["vix6m_over_vix3m", "VIX 6-month over VIX 3-month"]]
+    .filter(([k]) => T[k]).map(([k, label]) => `${label} <b>${T[k].ratio.toFixed(3)}</b> <span class="muted">(${esc(T[k].state)})</span>`).join(" · ");
+  const ilr = V.implied_less_realised || {}, R = V.realised || {};
+  const ir = Object.keys(ilr).map(s => { const g = ilr[s], r = R[s] || {};
+    return [s, posPct(g.iv30, 1), posPct(r["10"], 1), posPct(g.realised20, 1), posPct(g.realised60, 1), `<b>${g.gap > 0 ? "+" : ""}${(g.gap * 100).toFixed(1)} pts</b>`]; });
+  return (rows.length ? tbl(["Index", "Level", "1 session", "5 sessions", "Share of the past year at or below", "Year's median"], rows) : gapBox("No volatility index was read for this session.", ""))
+    + (term ? `<p style="margin:10px 0 0">${term}</p>` : "")
+    + (ir.length ? `<h4 style="${VDUR_H4}">Implied against realised volatility</h4>` + tbl(["", "30-day implied", "Realised, 10 sessions", "20 sessions", "60 sessions", "Implied less 20-session"], ir) : "");
+}
+function posHoldings(P){
+  const H = P.holdings || {}, ks = Object.keys(H);
+  if(!ks.length) return gapBox("No holding's chain was read for this session.", "");
+  const row = tk => { const S = H[tk], t = S.totals || {}, v = S.vol || {}, ch = S.changes || {}, gap = v.iv30 != null && S.realised20 != null ? v.iv30 - S.realised20 : null;
+    const d = (k, f) => ch[k] ? `${ch[k].change > 0 ? "+" : ""}${f(ch[k].change)}` : "—";
+    return {tk, gap, cells: [`<a href="#book/${tk}" class="tk" style="text-decoration:none">${tk}</a>`, t.pc_oi == null ? "—" : t.pc_oi.toFixed(2), t.pc_vol == null ? "—" : t.pc_vol.toFixed(2),
+      posPct(v.iv30, 1), posPct(S.realised20, 1), gap == null ? "—" : `${gap > 0 ? "+" : ""}${(gap * 100).toFixed(1)} pts`, v.skew30 == null ? "—" : `${(v.skew30 * 100).toFixed(1)} pts`,
+      posPct((S.opex || {}).put_delta_share), posBn(t.net_delta_usd), d("iv30", x => (x * 100).toFixed(1) + " pts"), d("put_oi", posK), d("call_oi", posK)]}; };
+  const rows = ks.map(row).sort((a, b) => (b.gap ?? -9) - (a.gap ?? -9));
+  return tbl(["Holding", "Puts per call, open", "Traded", "30-day implied", "Realised, 20 sessions", "Implied less realised", "Put less call",
+              "Put delta at the monthly expiry", "Net option delta", "Implied, on the night", "Puts open, on the night", "Calls open, on the night"], rows.map(r => r.cells));
+}
+/* The board. `row` is the site_option_positioning row, or {error} when the read failed, or null when none is stored. */
+function posBoard(row){
+  if(row && row.error) return gapBox("The option-positioning row did not load.", `A failed read (${row.error}), so what the chains show is unknown here.`);
+  if(!row || !row.payload) return gapBox("No option positioning has been stored yet.", "The nightly job reads the chains after the close; the first row appears then.");
+  const P = row.payload, X = P.indexes || {}, order = (P.index_order || Object.keys(X)).filter(s => X[s]);
+  if(!order.length) return gapBox("No index chain was read for this session.", (P.problems || []).join("; "));
+  if(!posSym || !X[posSym]) posSym = X[(P.settings || {}).primary] ? P.settings.primary : order[0];
+  const S = X[posSym], t = S.totals, o = S.opex || {}, w = S.week || {}, v = S.vol || {}, ch = S.changes;
+  const tile = (label, val, sub, tone) => `<div class="nvtile"><div class="caps">${label}</div><div class="nvval"><i class="nvdot" style="background:${tone ? NV_TONE(tone) : "transparent"}"></i>${val}</div><div class="muted nvsub">${sub}</div></div>`;
+  const cov = S.coverage || {};
+  return `<div class="card" id="posboard">
+    <div class="card-h"><div><h3>Option positioning and volatility</h3><div class="sub">session ${esc(P.as_of)} · read ${esc(P.ran_at || "")} · against ${esc(P.prev_as_of || "no earlier night")}</div></div>
+      <div class="posbtns">${order.map(s => `<button class="fbtn${s === posSym ? " on" : ""}" data-pos="${s}" title="${esc(X[s].name || s)}">${s}</button>`).join("")}</div></div>
+    ${(P.problems || []).length ? `<div class="note ovwarn" data-nofold style="margin-bottom:12px"><b>Not everything was read.</b> ${esc(P.problems.join("; "))}</div>` : ""}
+    <div class="nvtiles">
+      ${tile(`Put delta expiring ${o.date ? esc(o.date.slice(5)) : "at the monthly expiry"}`, posPct(o.put_delta_share), `${posBn(o.put_delta_usd)} of ${posBn(t.put_delta_usd)} · ${o.days ?? "?"} days · ${posPct(w.put_delta_share)} inside a week`, (o.put_delta_share || 0) >= 0.3 ? "warn" : "")}
+      ${tile("Puts per call, open interest", t.pc_oi == null ? "—" : t.pc_oi.toFixed(2), `${posK(t.put_oi)} puts · ${posK(t.call_oi)} calls · ${posDelta(ch, "pc_oi", x => x.toFixed(2))}`)}
+      ${tile("Puts per call, the session's volume", t.pc_vol == null ? "—" : t.pc_vol.toFixed(2), `${posK(t.put_vol)} puts · ${posK(t.call_vol)} calls traded`)}
+      ${tile("30-day implied volatility", posPct(v.iv30, 1), posDelta(ch, "iv30", x => (x * 100).toFixed(1) + " pts"))}
+      ${tile("Put less call volatility", v.skew30 == null ? "—" : (v.skew30 * 100).toFixed(1) + " pts", `0.25-delta put ${posPct(v.put25_30, 1)} · call ${posPct(v.call25_30, 1)}`)}
+      ${tile("Gamma for a 1% move", posBn(t.gamma_usd), `puts ${posBn(t.put_gamma_usd)} · calls ${posBn(t.call_gamma_usd)} · ${posPct(o.gamma_share)} expires at the monthly expiry`)}
+    </div>
+    <h4 style="${VDUR_H4}">Open interest by expiry · ${esc(S.name || posSym)}</h4>
+    <div class="muted nvsub" style="margin-bottom:4px"><i class="nvkey" style="background:${C.accent2}"></i>calls &nbsp; <i class="nvkey" style="background:${C.gold}"></i>puts &nbsp; the shaded column is the next monthly expiry</div>
+    ${posExpiryChart(S)}
+    <h4 style="${VDUR_H4}">Open interest by strike, within 12% of the price</h4>
+    <div class="muted nvsub" style="margin-bottom:4px">the solid part of each bar expires at the monthly expiry; the pale part is every later expiry read</div>
+    ${posStrikeChart(S)}
+    <h4 style="${VDUR_H4}">Implied volatility by expiry</h4>
+    ${posVolChart(S)}
+    <h4 style="${VDUR_H4}">What changed since the previous stored night</h4>
+    ${posChanges(S, P.prev_as_of)}
+    <h4 style="${VDUR_H4}">Night by night</h4>
+    ${posHistory(P, posSym)}
+    <h4 style="${VDUR_H4}">Volatility markets</h4>
+    ${posVolMarkets(P)}
+    <h4 style="${VDUR_H4}">The holdings' options</h4>
+    ${posHoldings(P)}
+    <div class="note" style="margin-top:12px" data-nofold><b>What this cannot say.</b> Open interest shows what is open, not who holds it, so any effect of an expiry on buying or selling is conditional on that.
+      Open interest is ${esc(P.oi_published || "published in the morning for the session before")}. Delta and gamma are modelled at each contract's own implied volatility${
+      cov.filled_share ? `; ${posPct(cov.filled_share, 1)} of this chain's open interest had none and was given its expiry's at-the-money volatility` : ""}.
+      Expiries to ${(P.settings || {}).horizon_days || "?"} days are read. None of these readings has been tested against returns in this model.</div>
+  </div>`;
+}
+function posWire(box, row){
+  if(!box || !box.querySelectorAll) return;
+  box.querySelectorAll("button[data-pos]").forEach(b => b.onclick = () => { posSym = b.dataset.pos; box.innerHTML = posBoard(row); posWire(box, row); });
+}
+async function loadPositioning(){
+  if(LIVE.positioning !== undefined) return LIVE.positioning;
+  try{ const r = await qAll("site_option_positioning"); LIVE.positioning = (r || [])[0] || null; }
+  catch(e){ LIVE.positioning = {error: e.message || String(e)}; }
+  return LIVE.positioning;
+}
+/* Frinz's positioning read: the same card shape as every other note. */
+function positioningNote(row, anchor){
+  if(!row || !row.payload) return "";
+  const b = row.payload, earlier = anchor && row.as_of !== anchor;
+  const sec = (label, text) => text ? `<div><h4>${label}</h4><p style="margin:0;line-height:1.6">${esc(text)}</p></div>` : "";
+  return `<div class="card brief" id="memoPos" style="scroll-margin-top:96px">
+    <div class="bhead"><div><div class="caps">Positioning and volatility · Frinz, AI options analyst · ${esc(row.as_of)} ${typeof writtenAt === "function" ? writtenAt(row) : ""}</div>
+      <h3>${esc(b.headline || "")}</h3></div></div>
+    ${earlier ? `<div class="note" style="margin-bottom:10px" data-nofold>This is the ${esc(row.as_of)} session's read. The one for ${esc(anchor)} is written after the close.</div>` : ""}
+    ${noteVisual(row)}
+    ${b.allocation ? `<div class="bahead"><div class="caps">What it bears on</div><p>${esc(b.allocation)}</p></div>` : ""}
+    <div class="bgrid">${sec("What expires", b.expiry)}${sec("Positioning", b.positioning)}${sec("Volatility markets", b.volatility)}${sec("Since the previous night", b.changes)}${sec("The holdings", b.holdings)}${sec("What would change it", b.watch_next)}</div>
+    <p class="note" style="margin-top:10px">Frinz is an AI analyst, writing from the nightly chain read and nothing else. It describes and states implications; it does not instruct. Open interest does not say who holds a contract, and none of these readings has been tested against returns here.</p>
+  </div>`;
+}
+
+/* ── THE TAB ───────────────────────────────────────────────────────────────────────── */
+const MEMO_NOTES = [
+  // [kind, label, group, falls back to the most recent earlier one]
+  ["keith", "Markets · Keith", "Markets", true], ["positioning", "Positioning and volatility · Frinz", "Options", true], ["options", "The overlay · Frinz", "Options", true],
+  ["premarket", "Morning", "The book", false], ["evening", "Close", "The book", true], ["technicals", "Technicals", "Technicals", true],
+  ["rotation", "Rotation", "Rotation", true], ["universe", "Universe", "Universe", false], ["keith_weekly", "Keith's week", "The week", true]];
+function memoRender(kind, row, d){
+  if(!row) return "";
+  // the pictures go directly under the note's headline; a card with no headline block gets them above it
+  const withPics = html => { if(!html) return ""; const pics = noteVisual(row); if(!pics) return html;
+    const out = html.replace(/(<div class="bhead">[\s\S]*?<\/h3>\s*<\/div>\s*<\/div>)/, m => m + pics);
+    return out === html ? pics + html : out; };
+  if(kind === "keith") return typeof keithNote === "function" ? withPics(keithNote(row, d)) : "";
+  if(kind === "keith_weekly") return typeof keithNote === "function" ? withPics(keithNote(row, null, true)) : "";
+  if(kind === "positioning") return positioningNote(row, d);
+  if(kind === "options") return typeof optionsNote === "function" ? withPics(optionsNote(row, d)) : "";
+  if(kind === "premarket") return withPics(memoMorning(row));
+  if(kind === "evening") return withPics(memoEvening(row, d));
+  if(kind === "technicals") return withPics(memoTechnicals(row, d));
+  if(kind === "rotation") return typeof rotationNote === "function" ? withPics(rotationNote(row, d)) : "";
+  if(kind === "universe") return withPics(memoUniverse(row));
+  return "";
+}
+function memoPick(d){
+  const B = LIVE.briefs || [];
+  const at = k => B.find(x => x.as_of === d && (x.kind || "evening") === k), prior = k => B.filter(x => (x.kind || "evening") === k && x.as_of < d)[0];
+  return MEMO_NOTES.map(([kind, label, group, back]) => ({kind, label, group, row: at(kind) || (back ? prior(kind) : null)}));
+}
+// every "what it bears on" line of the session, grouped by lever, each fact once
+function memoLevers(notes){
+  const by = {};
+  notes.forEach(n => ((n.row && n.row.visual && n.row.visual.levers) || []).forEach(l => {
+    const g = (by[l.lever] ||= []);
+    if(!g.some(x => x.fact === l.fact)) g.push({...l, from: n.label});
+  }));
+  const ks = Object.keys(by);
+  if(!ks.length) return "";
+  return card("What the session bears on", "facts from each note's own figures, grouped by the lever they touch · none of it is an instruction",
+    `<div class="memolev">${ks.map(k => `<div><div class="caps">${esc(k)}</div><ul>${by[k].map(l =>
+      `<li><i class="nvdot" style="background:${l.tone ? NV_TONE(l.tone) : C.dim}"></i>${esc(l.fact)} <span class="muted">· ${esc(l.from)}</span></li>`).join("")}</ul></div>`).join("")}</div>`);
+}
+async function memoTab(el){
+  el.innerHTML = head("Memo", "Every note for the session", `<span class="muted">loading…</span>`);
+  const pos = await loadPositioning();
+  const B = LIVE.briefs || [];
+  if(!B.length){
+    el.innerHTML = head("Memo", "Every note for the session", "") + card("No notes yet", "", `<p class="muted">The notes are written by the scheduled jobs: before the open, mid-morning for the universe, and after the close.</p>`);
+    return;
+  }
+  const dates = memoDates();
+  const draw = () => {
+    memoIdx = Math.max(0, Math.min(memoIdx, dates.length - 1));
+    const d = dates[memoIdx], notes = memoPick(d), have = notes.filter(n => n.row);
+    const missing = notes.filter(n => !n.row).map(n => n.label);
+    const nav = `<span class="bnav"><button class="bbtn" data-md="1" ${memoIdx >= dates.length - 1 ? "disabled" : ""} title="Earlier">←</button>
+      <span class="mono muted" style="font-size:var(--fs-sm)">${d}</span>
+      <button class="bbtn" data-md="-1" ${memoIdx <= 0 ? "disabled" : ""} title="Later">→</button></span>`;
+    const glance = card("The session at a glance", `${have.length} of ${notes.length} notes${missing.length ? ` · not written: ${missing.join(", ")}` : ""}`,
+      `<ul class="memoglance">${have.map(n => `<li><button class="fbtn" data-go="memo-${n.kind}">${esc(n.label)}</button>
+        <span>${esc((n.row.payload || {}).headline || "")}${n.row.as_of !== d ? ` <span class="muted">· from ${esc(n.row.as_of)}</span>` : ""}</span></li>`).join("")}</ul>`);
+    const groups = [...new Set(notes.map(n => n.group))];
+    const body = groups.map(g => {
+      const inG = have.filter(n => n.group === g);
+      if(!inG.length) return "";
+      const board = g === "Options" && memoIdx === 0 ? `<div id="posbox" style="margin-top:16px">${posBoard(pos)}</div>` : "";
+      return sectionHead(g) + inG.map(n => `<div id="memo-${n.kind}" style="scroll-margin-top:110px;margin-top:14px">${memoRender(n.kind, n.row, d)}</div>`).join("") + board;
+    }).join("");
+    const lt = memoLongerTerm([["Morning", C.accent, notes.find(n => n.kind === "premarket").row], ["Universe", C.green, notes.find(n => n.kind === "universe").row],
+                               ["Close", C.amber, notes.find(n => n.kind === "evening").row]]);
+    el.innerHTML = head("Memo", "Every note for the session", `<span class="muted">${nav}</span>`) + glance +
+      `<div style="margin-top:16px">${memoLevers(notes)}</div>` + body + (lt ? sectionHead("Longer term") + lt : "") +
+      `<div class="note" style="margin-top:14px">Every figure in a note and in its pictures is computed first; the model that writes a note is told to add none of its own, and no model writes the pictures or the "what it bears on" lines.
+        The notes describe what the model is showing. They are not advice or a forecast. Use the arrows to read earlier days; the positioning board is drawn for the newest session only.</div>`;
+    el.querySelectorAll(".bbtn[data-md]").forEach(b => b.onclick = () => { memoIdx += Number(b.dataset.md); draw(); if(typeof pageJump === "function") pageJump(el); });
+    el.querySelectorAll("button[data-go]").forEach(b => b.onclick = () => { const t = document.getElementById(b.dataset.go); if(t) t.scrollIntoView({block: "start", behavior: "smooth"}); });
+    posWire(el.querySelector ? el.querySelector("#posbox") : null, pos);
+  };
+  if(memoJump){ const i = dates.indexOf(memoJump.date); if(i >= 0) memoIdx = i; }
+  draw();
+  if(memoJump){
+    const t = document.getElementById(memoJump.to); memoJump = null;
+    if(t) setTimeout(() => { t.scrollIntoView({block: "start"}); if(t.focus) t.focus({preventScroll: true}); }, 0);
+  }
+}
+/* Today keeps the day's headlines, one click from the notes themselves. */
+function memoDigest(box){
+  const B = LIVE.briefs || [];
+  if(!B.length){ box.innerHTML = sectionHead("Notes") + card("No notes yet", "", `<p class="muted">The notes are written by the scheduled jobs.</p>`); return; }
+  const d = memoDates()[0], notes = memoPick(d).filter(n => n.row);
+  const ke = notes.find(n => n.kind === "keith");
+  box.innerHTML = sectionHead("Notes", `<a href="#memo">Open the Memo →</a>`) +
+    (ke && typeof keithNote === "function" ? keithNote(ke.row, d) : "") +
+    `<div style="margin-top:16px">${card(`The day's notes · ${esc(d)}`, "each with its pictures on the Memo tab",
+      `<ul class="memoglance">${notes.filter(n => n.kind !== "keith").map(n => `<li><a class="fbtn" href="#memo" data-memo-kind="${n.kind}" style="text-decoration:none">${esc(n.label)}</a>
+        <span>${esc((n.row.payload || {}).headline || "")}${n.row.as_of !== d ? ` <span class="muted">· from ${esc(n.row.as_of)}</span>` : ""}</span></li>`).join("")}</ul>`)}</div>`;
+  box.querySelectorAll("a[data-memo-kind]").forEach(a => a.onclick = () => { memoJump = {date: d, to: "memo-" + a.dataset.memoKind}; });
+}
 /* ═══ THE TABS (V14, 2026-11-22; ten since 2026-11-23) ═══════════════════════════════════════
  *
  * PROCESS_AUDIT_2026-11.md §6. The site had ten flat tabs, and the first screen did not say what
@@ -8626,7 +9074,9 @@ function memoEvening(row, anchor){
  * Those four are tabs again. The first three still lead, and are still what decides:
  *
  *   Today      What needs me?                 the decision queue · the book against the model · the
- *                                             brake against exposure · the day's notes
+ *                                             brake against exposure · the day's headlines
+ *   Memo       What do the notes say?         every note for the session, each with its pictures and
+ *                                             what it bears on · option positioning (since 2026-12-16)
  *   Book       What do I own and why?         holdings · the book at a glance · performance
  *   Buy list   What would the model own?      the top 25 by QGS · what it would change
  *   — research —
@@ -8937,51 +9387,8 @@ function exposureCard(){
      <div class="note" style="margin-top:12px" data-nofold>The brake proposes; nothing is trimmed by the system, and its setting has never been binding. The setting is the book's tier weights scaled by the brake. The index fund this sleeve holds behaves like about 0.6 of an equity position and is not downside protection.
        <a href="#risk">Regime detail</a></div>`);
 }
-/* The day's notes: Keith first, then ONE brief with a section per note, then Keith's weekly on its
- * own. memoIdx / memoJump / the per-note renderers are memo.js's; the bell still jumps here. */
-function dailyBrief(box){
-  const B = LIVE.briefs || [];
-  if(!B.length){
-    box.innerHTML = sectionHead("Notes") + card("No notes yet", "", `<p class="muted">The notes are written by the scheduled jobs: before the open, mid-morning for the universe, and after the close.</p>`);
-    return;
-  }
-  const dates = memoDates();
-  const draw = () => {
-    memoIdx = Math.max(0, Math.min(memoIdx, dates.length - 1));
-    const d = dates[memoIdx];
-    const at = k => B.find(x => x.as_of === d && (x.kind || "evening") === k);
-    const prior = k => B.filter(x => (x.kind || "evening") === k && x.as_of < d)[0];
-    // A note written after the close may not exist yet for the anchored day: the most recent earlier
-    // one is shown, and its own renderer labels it with its own date.
-    const ev = at("evening") || prior("evening"), mo = at("premarket"), un = at("universe"),
-          te = at("technicals") || prior("technicals"), ro = at("rotation") || prior("rotation"), op = at("options") || prior("options"),
-          ke = at("keith") || prior("keith"), kw = at("keith_weekly") || prior("keith_weekly");
-    const parts = [["Morning", mo, memoMorning(mo)], ["Close", ev, memoEvening(ev, d)], ["Technicals", te, memoTechnicals(te, d)],
-                   ["Rotation", ro, typeof rotationNote === "function" ? rotationNote(ro, d) : ""],
-                   ["Options", op, typeof optionsNote === "function" ? optionsNote(op, d) : ""], ["Universe", un, memoUniverse(un)]];
-    const have = parts.filter(p => p[1] && p[2]);
-    const missing = parts.filter(p => !(p[1] && p[2])).map(p => p[0].toLowerCase());
-    const nav = `<span class="bnav">
-      <button class="bbtn" data-md="1" ${memoIdx >= dates.length - 1 ? "disabled" : ""} title="Earlier">←</button>
-      <span class="mono muted" style="font-size:var(--fs-sm)">${d}</span>
-      <button class="bbtn" data-md="-1" ${memoIdx <= 0 ? "disabled" : ""} title="Later">→</button></span>`;
-    box.innerHTML = sectionHead("Notes", `<span class="muted">${nav}</span>`) +
-      (typeof keithNote === "function" && ke ? keithNote(ke, d) : gapBox("No daily markets note for this session or before it.", "")) +
-      `<div style="margin-top:16px"><div class="caps" style="margin:0 0 8px">Daily brief · ${esc(d)} · ${have.length} of ${parts.length} sections${
-          missing.length ? ` · not written: ${missing.join(", ")}` : ""}</div>
-        <div class="dbrief">${memoLongerTerm([["Morning", C.accent, mo], ["Universe", C.green, un], ["Close", C.amber, ev]])}${have.map(p => p[2]).join("") ||
-          `<div class="muted" style="padding:14px 0">No section was written for ${esc(d)}.</div>`}</div></div>` +
-      (kw && typeof keithNote === "function" ? `<div style="margin-top:16px">${keithNote(kw, null, true)}</div>` : "") +
-      `<div class="note" style="margin-top:14px">Every figure in a note is computed first and the model that writes it is told to add none of its own. The notes describe what the model is showing. They are not advice or a forecast. Use the arrows to read earlier days.</div>`;
-    box.querySelectorAll(".bbtn[data-md]").forEach(b => b.onclick = () => { memoIdx += Number(b.dataset.md); draw(); });
-  };
-  if(memoJump){ const i = dates.indexOf(memoJump.date); if(i >= 0) memoIdx = i; }
-  draw();
-  if(memoJump){
-    const t = document.getElementById(memoJump.to); memoJump = null;
-    if(t) setTimeout(() => { t.scrollIntoView({block: "start"}); if(t.focus) t.focus({preventScroll: true}); }, 0);
-  }
-}
+/* The day's notes are the Memo tab (memo_tab.js, back since 2026-12-16). Today keeps Keith's daily note and every
+ * note's headline, one click from the note itself (memoDigest). */
 async function today(el){
   el.innerHTML = head("Today", "What needs a decision", `<span class="muted">loading…</span>`);
   await loadDecisions();
@@ -8993,7 +9400,7 @@ async function today(el){
   const qbox = el.querySelector ? el.querySelector("#qbox") : null;
   if(qbox){ queueWire(qbox); queuePoll(qbox); }
   const nb = document.createElement("div"); el.appendChild(nb);
-  try{ dailyBrief(nb); }catch(e){ nb.innerHTML = sectionHead("Notes") + gapBox("The notes could not be drawn.", e.message || String(e)); }
+  try{ memoDigest(nb); }catch(e){ nb.innerHTML = sectionHead("Notes") + gapBox("The notes could not be drawn.", e.message || String(e)); }
 }
 
 /* ── BOOK ──────────────────────────────────────────────────────────────────────────────────── */
@@ -9295,8 +9702,8 @@ function reference(el){
   try{ about(el); }catch(e){ el.innerHTML = gapBox("The method page could not be drawn.", e.message || String(e)); }
 }
 
-const VIEWS = {today, book: bookAll, buylist: buyList, universe: universeAll, theses: thesesAll, signals: signalsAll, market: marketAll, risk: riskAll, options: overlayTab, overlay: overlayTab, evidence, reference, overview: today, memo: today, holdings: bookAll, performance: bookAll, history: bookAll, grid: universeAll, proposal: buyList, markets: marketAll, research: thesesAll, analytics: riskAll, factors: riskAll, about: reference};
-const TAB_OF = {overview: "today", memo: "today", holdings: "book", performance: "book", history: "book", grid: "universe", proposal: "buylist", markets: "market", research: "theses", analytics: "risk", factors: "risk", about: "reference", overlay: "options"};
+const VIEWS = {today, book: bookAll, buylist: buyList, universe: universeAll, theses: thesesAll, signals: signalsAll, market: marketAll, risk: riskAll, options: overlayTab, overlay: overlayTab, evidence, reference, overview: today, memo: memoTab, notes: memoTab, holdings: bookAll, performance: bookAll, history: bookAll, grid: universeAll, proposal: buyList, markets: marketAll, research: thesesAll, analytics: riskAll, factors: riskAll, about: reference};
+const TAB_OF = {overview: "today", notes: "memo", holdings: "book", performance: "book", history: "book", grid: "universe", proposal: "buylist", markets: "market", research: "theses", analytics: "risk", factors: "risk", about: "reference", overlay: "options"};
 // SIX TABS (V14, 2026-11-22). Every older route name still resolves: TAB_OF (build_live.py) says
 // which tab an old name now lives on, so a bookmark or a link inside a note lands on
 // the right tab with the right tab lit instead of silently falling back to the landing page.
