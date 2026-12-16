@@ -614,7 +614,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-16 18:45 · f17c651</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-16 19:21 · 3eadd21</div>
   </div>
 </section>
 
@@ -652,7 +652,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-16 18:45 · f17c651</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-16 19:21 · 3eadd21</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -8120,7 +8120,7 @@ async function overlayTab(el){
     `<div style="margin-top:16px">${note ? optionsNote(note, row.as_of) : gapBox("Frinz has not written a memo for this session.", "The nightly job writes it after the pricing; everything else here is priced without it.")}</div>
      <div style="margin-top:16px">${ovStrategiesCard(P)}</div>
      <div style="margin-top:16px">${ovForward(F)}</div>
-     ${typeof posBoard === "function" ? sectionHead("Positioning and volatility") + (posNote ? positioningNote(posNote, row.as_of) : "") + `<div id="posbox" style="margin-top:16px">${posBoard(POS)}</div>` : ""}`;
+     ${typeof posBoard === "function" ? sectionHead("Dealer flow and positioning") + (posNote ? positioningNote(posNote, row.as_of) : "") + `<div id="posbox" style="margin-top:16px">${posBoard(POS)}</div>` : ""}`;
   if(typeof posWire === "function") posWire(el.querySelector ? el.querySelector("#posbox") : null, POS);
   ovWireStrategies(el, P, BT.error ? {error: BT.error} : {rows: BT.rows}, SPEC, note);
 }
@@ -8855,7 +8855,8 @@ function posHistory(P, sym){
       pts.map((h, i) => `${(4 + i / (pts.length - 1) * (W - 8)).toFixed(1)},${(6 + (1 - (h[key] - lo) / sp) * (Hh - 12)).toFixed(1)}`).join(" ")}"/></svg>
       <div class="muted nvsub">${fmt(pts[0][key])} on ${pts[0].d.slice(5)} → <b style="color:${C.text}">${fmt(pts[pts.length - 1][key])}</b></div></div>`; };
   return `<div class="nvtiles">${spark("pc_oi", "Puts per call, open interest", v => v.toFixed(2))}${spark("iv30", "30-day implied volatility", v => (v * 100).toFixed(1) + "%")}
-    ${spark("skew30", "Put less call volatility", v => (v * 100).toFixed(1) + " pts")}${spark("put_delta_usd", "Put delta", posBn)}</div>`;
+    ${spark("skew30", "Put less call volatility", v => (v * 100).toFixed(1) + " pts")}${spark("put_delta_usd", "Put delta", posBn)}
+    ${spark("dealer_gamma_usd", "Dealer gamma for a 1% move (convention)", posBn)}${spark("pc_premium", "Puts per call, by premium", v => v.toFixed(2))}</div>`;
 }
 function posChanges(S, prev){
   const ch = S.changes;
@@ -8863,6 +8864,8 @@ function posChanges(S, prev){
   const names = {call_oi: ["Calls open", posK], put_oi: ["Puts open", posK], pc_oi: ["Puts per call, open", v => v.toFixed(2)], call_vol: ["Calls traded", posK], put_vol: ["Puts traded", posK],
     pc_vol: ["Puts per call, traded", v => v.toFixed(2)], put_delta_usd: ["Put delta", posBn], call_delta_usd: ["Call delta", posBn], net_delta_usd: ["Net delta", posBn],
     gamma_usd: ["Gamma for a 1% move", posBn], iv30: ["30-day implied volatility", v => (v * 100).toFixed(1) + "%"], skew30: ["Put less call volatility", v => (v * 100).toFixed(1) + " pts"],
+    dealer_gamma_usd: ["Dealer gamma for a 1% move (convention)", posBn], gamma_flip_level: ["Level where its sign flips", v => Number(v).toLocaleString(undefined, {maximumFractionDigits: 1})],
+    put_premium_usd: ["Premium traded, puts", posBn], call_premium_usd: ["Premium traded, calls", posBn], pc_premium: ["Puts per call, by premium", v => v.toFixed(2)],
     opex_put_delta_usd: ["Put delta at the monthly expiry", posBn], opex_put_oi: ["Puts open at the monthly expiry", posK], opex_call_oi: ["Calls open at the monthly expiry", posK]};
   const rows = Object.entries(names).filter(([k]) => ch[k]).map(([k, [label, f]]) => { const c = ch[k];
     return [label, f(c.prev), `<b>${f(c.now)}</b>`, `${c.change > 0 ? "+" : ""}${f(c.change)}`, c.pct == null ? "—" : `${c.pct > 0 ? "+" : ""}${(c.pct * 100).toFixed(1)}%`]; });
@@ -8892,10 +8895,12 @@ function posHoldings(P){
     const d = (k, f) => ch[k] ? `${ch[k].change > 0 ? "+" : ""}${f(ch[k].change)}` : "—";
     return {tk, gap, cells: [`<a href="#book/${tk}" class="tk" style="text-decoration:none">${tk}</a>`, t.pc_oi == null ? "—" : t.pc_oi.toFixed(2), t.pc_vol == null ? "—" : t.pc_vol.toFixed(2),
       posPct(v.iv30, 1), posPct(S.realised20, 1), gap == null ? "—" : `${gap > 0 ? "+" : ""}${(gap * 100).toFixed(1)} pts`, v.skew30 == null ? "—" : `${(v.skew30 * 100).toFixed(1)} pts`,
-      posPct((S.opex || {}).put_delta_share), posBn(t.net_delta_usd), d("iv30", x => (x * 100).toFixed(1) + " pts"), d("put_oi", posK), d("call_oi", posK)]}; };
+      posPct((S.opex || {}).put_delta_share), posBn(t.net_delta_usd), S.gamma ? dfSigned(S.gamma.net_usd, posBn) : "—", (S.flow || {}).pc_premium == null ? "—" : S.flow.pc_premium.toFixed(2),
+      d("iv30", x => (x * 100).toFixed(1) + " pts"), d("put_oi", posK), d("call_oi", posK)]}; };
   const rows = ks.map(row).sort((a, b) => (b.gap ?? -9) - (a.gap ?? -9));
   return tbl(["Holding", "Puts per call, open", "Traded", "30-day implied", "Realised, 20 sessions", "Implied less realised", "Put less call",
-              "Put delta at the monthly expiry", "Net option delta", "Implied, on the night", "Puts open, on the night", "Calls open, on the night"], rows.map(r => r.cells));
+              "Put delta at the monthly expiry", "Net option delta", "Dealer gamma, 1% move (convention)", "Puts per call, premium traded",
+              "Implied, on the night", "Puts open, on the night", "Calls open, on the night"], rows.map(r => r.cells));
 }
 /* The board. `row` is the site_option_positioning row, or {error} when the read failed, or null when none is stored. */
 function posBoard(row){
@@ -8908,9 +8913,11 @@ function posBoard(row){
   const tile = (label, val, sub, tone) => `<div class="nvtile"><div class="caps">${label}</div><div class="nvval"><i class="nvdot" style="background:${tone ? NV_TONE(tone) : "transparent"}"></i>${val}</div><div class="muted nvsub">${sub}</div></div>`;
   const cov = S.coverage || {};
   return `<div class="card" id="posboard">
-    <div class="card-h"><div><h3>Option positioning and volatility</h3><div class="sub">session ${esc(P.as_of)} · read ${esc(P.ran_at || "")} · against ${esc(P.prev_as_of || "no earlier night")}</div></div>
+    <div class="card-h"><div><h3>Dealer flow and positioning: how the indexes are being traded</h3><div class="sub">session ${esc(P.as_of)} · read ${esc(P.ran_at || "")} · against ${esc(P.prev_as_of || "no earlier night")}</div></div>
       <div class="posbtns">${order.map(s => `<button class="fbtn${s === posSym ? " on" : ""}" data-pos="${s}" title="${esc(X[s].name || s)}">${s}</button>`).join("")}</div></div>
     ${(P.problems || []).length ? `<div class="note ovwarn" data-nofold style="margin-bottom:12px"><b>Not everything was read.</b> ${esc(P.problems.join("; "))}</div>` : ""}
+    ${dfMatrix(P)}
+    <h4 style="${VDUR_H4}">${esc(S.name || posSym)} at a glance</h4>
     <div class="nvtiles">
       ${tile(`Put delta expiring ${o.date ? esc(o.date.slice(5)) : "at the monthly expiry"}`, posPct(o.put_delta_share), `${posBn(o.put_delta_usd)} of ${posBn(t.put_delta_usd)} · ${o.days ?? "?"} days · ${posPct(w.put_delta_share)} inside a week`, (o.put_delta_share || 0) >= 0.3 ? "warn" : "")}
       ${tile("Puts per call, open interest", t.pc_oi == null ? "—" : t.pc_oi.toFixed(2), `${posK(t.put_oi)} puts · ${posK(t.call_oi)} calls · ${posDelta(ch, "pc_oi", x => x.toFixed(2))}`)}
@@ -8919,12 +8926,20 @@ function posBoard(row){
       ${tile("Put less call volatility", v.skew30 == null ? "—" : (v.skew30 * 100).toFixed(1) + " pts", `0.25-delta put ${posPct(v.put25_30, 1)} · call ${posPct(v.call25_30, 1)}`)}
       ${tile("Gamma for a 1% move", posBn(t.gamma_usd), `puts ${posBn(t.put_gamma_usd)} · calls ${posBn(t.call_gamma_usd)} · ${posPct(o.gamma_share)} expires at the monthly expiry`)}
     </div>
+    <h4 style="${VDUR_H4}">Dealer gamma exposure, on the usual convention · ${posSym}</h4>
+    ${dfGamma(S)}
+    <h4 style="${VDUR_H4}">The session's flow · ${posSym}</h4>
+    ${dfFlow(S)}
+    <h4 style="${VDUR_H4}">Who holds the index futures</h4>
+    ${dfCot(P, posSym)}
     <h4 style="${VDUR_H4}">Open interest by expiry · ${esc(S.name || posSym)}</h4>
     <div class="muted nvsub" style="margin-bottom:4px"><i class="nvkey" style="background:${C.accent2}"></i>calls &nbsp; <i class="nvkey" style="background:${C.gold}"></i>puts &nbsp; the shaded column is the next monthly expiry</div>
     ${posExpiryChart(S)}
     <h4 style="${VDUR_H4}">Open interest by strike, within 12% of the price</h4>
     <div class="muted nvsub" style="margin-bottom:4px">the solid part of each bar expires at the monthly expiry; the pale part is every later expiry read</div>
     ${posStrikeChart(S)}
+    <h4 style="${VDUR_H4}">Open interest added and removed by strike, since the previous stored night</h4>
+    ${dfStrikeChanges(S, P.prev_as_of)}
     <h4 style="${VDUR_H4}">Implied volatility by expiry</h4>
     ${posVolChart(S)}
     <h4 style="${VDUR_H4}">What changed since the previous stored night</h4>
@@ -8935,7 +8950,8 @@ function posBoard(row){
     ${posVolMarkets(P)}
     <h4 style="${VDUR_H4}">The holdings' options</h4>
     ${posHoldings(P)}
-    <div class="note" style="margin-top:12px" data-nofold><b>What this cannot say.</b> Open interest shows what is open, not who holds it, so any effect of an expiry on buying or selling is conditional on that.
+    <div class="note" style="margin-top:12px" data-nofold><b>What this cannot say.</b> Open interest shows what is open, not who holds it, so any effect of an expiry on buying or selling is conditional on that,
+      and dealer gamma is the usual convention's figure, not a count. The session's flow has no direction. The futures report is a count, in futures only, as of its own date.
       Open interest is ${esc(P.oi_published || "published in the morning for the session before")}. Delta and gamma are modelled at each contract's own implied volatility${
       cov.filled_share ? `; ${posPct(cov.filled_share, 1)} of this chain's open interest had none and was given its expiry's at-the-money volatility` : ""}.
       Expiries to ${(P.settings || {}).horizon_days || "?"} days are read. None of these readings has been tested against returns in this model.</div>
@@ -8961,9 +8977,10 @@ function positioningNote(row, anchor){
       <h3>${esc(b.headline || "")}</h3></div></div>
     ${earlier ? `<div class="note" style="margin-bottom:10px" data-nofold>This is the ${esc(row.as_of)} session's read. The one for ${esc(anchor)} is written after the close.</div>` : ""}
     ${noteVisual(row)}
-    ${b.allocation ? `<div class="bahead"><div class="caps">What it bears on</div><p>${esc(b.allocation)}</p></div>` : ""}
+    ${b.allocation ? `<div class="bahead"><div class="caps">What it bears on, in Frinz's words</div><p>${esc(b.allocation)}</p></div>` : ""}
+    ${b.signal ? `<div class="bahead"><div class="caps">What the volatility markets are signalling for positioning</div><p>${esc(b.signal)}</p></div>` : ""}
     <div class="bgrid">${sec("What expires", b.expiry)}${sec("Positioning", b.positioning)}${sec("Volatility markets", b.volatility)}${sec("Since the previous night", b.changes)}${sec("The holdings", b.holdings)}${sec("What would change it", b.watch_next)}</div>
-    <p class="note" style="margin-top:10px">Frinz is an AI analyst, writing from the nightly chain read and nothing else. It describes and states implications; it does not instruct. Open interest does not say who holds a contract, and none of these readings has been tested against returns here.</p>
+    <p class="note" style="margin-top:10px">Frinz is an AI analyst, writing from the nightly chain read and nothing else. It describes and states implications; it does not instruct. Open interest does not say who holds a contract; dealer gamma is the usual convention's figure, and the futures report counts futures only. None of these readings has been tested against returns here.</p>
   </div>`;
 }
 
@@ -9063,6 +9080,204 @@ function memoDigest(box){
       `<ul class="memoglance">${notes.filter(n => n.kind !== "keith").map(n => `<li><a class="fbtn" href="#memo" data-memo-kind="${n.kind}" style="text-decoration:none">${esc(n.label)}</a>
         <span>${esc((n.row.payload || {}).headline || "")}${n.row.as_of !== d ? ` <span class="muted">· from ${esc(n.row.as_of)}</span>` : ""}</span></li>`).join("")}</ul>`)}</div>`;
   box.querySelectorAll("a[data-memo-kind]").forEach(a => a.onclick = () => { memoJump = {date: d, to: "memo-" + a.dataset.memoKind}; });
+}
+/* ═══ DEALER FLOW: how the indexes are being traded ═══════════════════════════════════════
+   Niko, 2026-12-16: "what volatility markets are signaling for postioning. Deal gamma exposure, options flow data,
+   gamma, delta" and "a dealer flow type analysis on the tab that also pairs in COT data. I want to see how indices
+   are being traded."
+
+   Panels of the positioning board (memo_tab.js::posBoard). Every figure is in the site_option_positioning row;
+   nothing is computed here but a bar's length.
+
+   THREE KINDS OF EVIDENCE, AND THE PAGE KEEPS THEM APART:
+     · dealer gamma is a CONVENTION (dealers long every call, short every put). Who holds an option is in no data.
+     · the session's flow has NO DIRECTION: contracts and premium traded, never who started a trade.
+     · the futures report IS a count of who holds what, in futures only, as of a Tuesday.
+   A hover label is built by nvTip (a literal title tag in a module breaks the build's count of the page's own). */
+const dfNum = (v, dp = 0) => v == null || isNaN(v) ? "—" : Number(v).toLocaleString(undefined, {maximumFractionDigits: dp, minimumFractionDigits: dp});
+const dfSigned = (v, f) => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : "") + f(v);
+const dfFlip = G => !G ? "—" : !G.flip ? `none within ${posPct(G.span)}` : `${dfNum(G.flip.level, G.flip.level < 2000 ? 1 : 0)} <span class="muted">(${dfSigned(G.flip.from_price, x => (x * 100).toFixed(1) + "%")})</span>`;
+const dfBar = (share, col, w = 80) => share == null ? "" :
+  `<span class="nvtrack thin" style="display:inline-block;width:${w}px;vertical-align:middle;background:${C.line};border-radius:4px"><i class="nvbar" style="left:0;width:${Math.max(0, Math.min(1, share)) * 100}%;background:${col}"></i></span>`;
+// a bar either side of a centre line: `v` in [-1, 1]
+const dfDiverge = (v, col, w = 120) => v == null || isNaN(v) ? "" :
+  `<span class="nvtrack" style="display:inline-block;width:${w}px;vertical-align:middle"><i class="nvzero" style="left:50%"></i><i class="nvbar" style="left:${v >= 0 ? 50 : 50 + Math.max(v, -1) * 50}%;width:${Math.min(Math.abs(v), 1) * 50}%;background:${col};border-radius:${v >= 0 ? "0 4px 4px 0" : "4px 0 0 4px"}"></i></span>`;
+// the futures market that sits beside an option chain
+function dfPaired(P, sym){
+  const M = ((P.cot || {}).markets) || {};
+  return Object.keys(M).find(k => (M[k].pairs || []).includes(sym)) || null;
+}
+
+/* Every instrument on one table: the first thing on the board. */
+function dfMatrix(P){
+  const X = P.indexes || {}, order = (P.index_order || Object.keys(X)).filter(s => X[s]), M = ((P.cot || {}).markets) || {};
+  if(!order.length) return "";
+  const gmax = Math.max(...order.map(s => Math.abs(((X[s].gamma || {}).net_usd) || 0))) || 1;
+  const rows = order.map(s => { const S = X[s], t = S.totals || {}, G = S.gamma, F = S.flow || {}, v = S.vol || {}, o = S.opex || {}, m = M[dfPaired(P, s)];
+    const lf = m && m.groups && m.groups.lev_funds, dl = m && m.groups && m.groups.dealer;
+    return [`<div style="white-space:nowrap"><b>${s}</b><div class="muted" style="font-size:var(--fs-xs)">${esc(S.name || "")}</div></div>`,
+      `${t.pc_oi == null ? "—" : t.pc_oi.toFixed(2)} · ${t.pc_vol == null ? "—" : t.pc_vol.toFixed(2)} · ${F.pc_premium == null ? "—" : F.pc_premium.toFixed(2)}`,
+      G ? `${dfDiverge(G.net_usd / gmax, G.net_usd >= 0 ? C.accent2 : C.gold, 90)} <b>${dfSigned(G.net_usd, posBn)}</b>` : "—",
+      dfFlip(G),
+      F.same_day_read === false ? `<span class="muted">not in the chain</span>` : `${dfBar(F.same_day_volume_share, C.accent2, 60)} ${posPct(F.same_day_volume_share)}`,
+      `${posPct(o.put_delta_share)} <span class="muted">${o.date ? esc(o.date.slice(5)) : ""}</span>`,
+      `${posPct(v.iv30, 1)} · ${v.skew30 == null ? "—" : (v.skew30 * 100).toFixed(1) + " pts"}`,
+      m ? `${dfSigned(dl && dl.net, posK)} · ${dfSigned(lf && lf.net, posK)}` : `<span class="muted">—</span>`]; });
+  const when = (P.cot || {}).report_date;
+  return `<h4 style="${VDUR_H4}">How the indexes are being traded</h4>
+    ${tbl(["", "Puts per call: open · traded · premium", "Dealer gamma for a 1% move (convention)", "Its sign flips at", "Traded contracts that expired the same day",
+           "Put delta expiring at the monthly expiry", "30-day implied · put less call", `Futures: dealers · leveraged funds, net contracts${when ? " (" + esc(when.slice(5)) + ")" : ""}`], rows)}
+    <div class="muted nvsub" style="margin-top:6px"><i class="nvkey" style="background:${C.accent2}"></i>positive: on the convention, dealers trade against a move &nbsp;
+      <i class="nvkey" style="background:${C.gold}"></i>negative: they trade with it</div>`;
+}
+
+/* Dealer gamma by strike near the price: calls up and puts down (pale), their net solid. */
+function dfGammaStrikes(S){
+  const G = S.gamma, rows = (G && G.by_strike) || [];
+  if(!rows.length) return gapBox("No strike near the price carries gamma in what was read.", "");
+  const narrow = nvNarrow(), W = narrow ? 360 : 680, H = 240, L = 62, R = 8, T = 18, B = 40;
+  const max = Math.max(...rows.map(r => Math.max(r.call_usd, r.put_usd, Math.abs(r.net_usd)))) || 1, bw = (W - L - R) / rows.length, mid = T + (H - T - B) / 2, sc = (H - T - B) / 2 / max;
+  const step = G.step || 1, at = v => L + ((v - rows[0].strike) / step + 0.5) * bw, sx = at(S.spot), every = Math.ceil(rows.length / (narrow ? 6 : 12));
+  const fx = G.flip ? at(G.flip.level) : null, inside = fx != null && fx > L && fx < W - R;
+  return `<svg viewBox="0 0 ${W} ${H}" class="poschart" role="img" aria-label="Dealer gamma by strike, on the convention">
+    <line x1="${L}" x2="${W - R}" y1="${mid}" y2="${mid}" stroke="${C.line}"/>
+    <text x="${L - 6}" y="${T + 8}" text-anchor="end" class="pax">${posBn(max)}</text><text x="${L - 6}" y="${H - B}" text-anchor="end" class="pax">${posBn(-max)}</text>
+    <text x="${L}" y="${T - 5}" class="pax">calls (counted plus)</text><text x="${L}" y="${H - B + 13}" class="pax">puts (counted minus)</text>
+    ${rows.map((r, i) => { const x = L + i * bw + 1, w = Math.max(bw - 2, 1.5), n = r.net_usd, nh = Math.max(Math.abs(n) * sc - 1, 0);
+      return `<g>${nvTip(`${r.strike}: calls ${posBn(r.call_usd)}, puts ${posBn(r.put_usd)}, net ${posBn(n)} for a 1% move`)}
+        <rect x="${x}" y="${mid - r.call_usd * sc}" width="${w}" height="${Math.max(r.call_usd * sc - 1, 0)}" rx="1.5" fill="${C.accent2}" opacity=".3"/>
+        <rect x="${x}" y="${mid + 1}" width="${w}" height="${Math.max(r.put_usd * sc - 1, 0)}" rx="1.5" fill="${C.gold}" opacity=".3"/>
+        <rect x="${x + w * 0.2}" y="${n >= 0 ? mid - nh - 1 : mid + 1}" width="${w * 0.6}" height="${nh}" rx="1.5" fill="${n >= 0 ? C.accent2 : C.gold}"/>
+        ${i % every === 0 ? `<text x="${x + w / 2}" y="${H - B + 26}" text-anchor="middle" class="pax">${r.strike}</text>` : ""}</g>`; }).join("")}
+    <line x1="${sx}" x2="${sx}" y1="${T}" y2="${H - B}" stroke="${C.text}" stroke-dasharray="3 3"/>
+    <text x="${sx}" y="${H - 4}" text-anchor="middle" class="pax" fill="${C.text}">price ${dfNum(S.spot, 2)}</text>
+    ${inside ? `<line x1="${fx}" x2="${fx}" y1="${T}" y2="${H - B}" stroke="${C.amber}"/><text x="${fx}" y="${T + 10}" text-anchor="${fx > W - 120 ? "end" : "start"}" dx="${fx > W - 120 ? -4 : 4}" class="pax" fill="${C.amber}">sign flips ${dfNum(G.flip.level, 0)}</text>` : ""}
+  </svg>`;
+}
+
+/* The same net across a ladder of prices: where it is positive, where negative, and the crossing. */
+function dfGammaProfile(S){
+  const G = S.gamma, pts = (G && G.profile) || [];
+  if(pts.length < 3) return "";
+  const narrow = nvNarrow(), W = narrow ? 360 : 680, H = 190, L = 62, R = 10, T = 14, B = 30;
+  const lo = Math.min(0, ...pts.map(p => p.net_usd)), hi = Math.max(0, ...pts.map(p => p.net_usd)), x0 = pts[0].spot, x1 = pts[pts.length - 1].spot;
+  const X = v => L + (v - x0) / ((x1 - x0) || 1) * (W - L - R), Y = v => T + (1 - (v - lo) / ((hi - lo) || 1)) * (H - T - B), z = Y(0);
+  const poly = f => `${X(x0).toFixed(1)},${z.toFixed(1)} ` + pts.map(p => `${X(p.spot).toFixed(1)},${Y(f(p.net_usd)).toFixed(1)}`).join(" ") + ` ${X(x1).toFixed(1)},${z.toFixed(1)}`;
+  const ticks = [-0.1, -0.05, 0, 0.05, 0.1].filter(d => Math.abs(d) <= (G.span || 0.1) + 1e-9);
+  return `<svg viewBox="0 0 ${W} ${H}" class="poschart" role="img" aria-label="Dealer gamma across prices, on the convention">
+    <polygon points="${poly(v => Math.max(v, 0))}" fill="${C.accent2}" opacity=".22"/><polygon points="${poly(v => Math.min(v, 0))}" fill="${C.gold}" opacity=".22"/>
+    <line x1="${L}" x2="${W - R}" y1="${z}" y2="${z}" stroke="${C.line2 || C.line}"/>
+    <polyline fill="none" stroke="${C.text}" stroke-width="2" points="${pts.map(p => `${X(p.spot).toFixed(1)},${Y(p.net_usd).toFixed(1)}`).join(" ")}"/>
+    ${pts.map(p => `<circle cx="${X(p.spot).toFixed(1)}" cy="${Y(p.net_usd).toFixed(1)}" r="5" fill="transparent">${nvTip(`at ${dfNum(p.spot, 0)} (${dfSigned(p.spot / S.spot - 1, v => (v * 100).toFixed(0) + "%")}): ${posBn(p.net_usd)} for a 1% move`)}</circle>`).join("")}
+    <text x="${L - 6}" y="${Y(hi) + 4}" text-anchor="end" class="pax">${posBn(hi)}</text><text x="${L - 6}" y="${Y(lo) + 4}" text-anchor="end" class="pax">${posBn(lo)}</text>
+    ${ticks.map(d => `<text x="${X(S.spot * (1 + d))}" y="${H - 8}" text-anchor="${d >= 0.099 ? "end" : d <= -0.099 ? "start" : "middle"}" class="pax">${d === 0 ? "price" : (d > 0 ? "+" : "") + (d * 100).toFixed(0) + "%"}</text>`).join("")}
+    <line x1="${X(S.spot)}" x2="${X(S.spot)}" y1="${T}" y2="${H - B}" stroke="${C.text}" stroke-dasharray="3 3"/>
+    ${G.flip ? `<line x1="${X(G.flip.level)}" x2="${X(G.flip.level)}" y1="${T}" y2="${H - B}" stroke="${C.amber}"/>
+      <text x="${X(G.flip.level)}" y="${T + 10}" dx="${X(G.flip.level) > W - 130 ? -4 : 4}" text-anchor="${X(G.flip.level) > W - 130 ? "end" : "start"}" class="pax" fill="${C.amber}">sign flips ${dfNum(G.flip.level, 0)}</text>` : ""}
+  </svg>`;
+}
+
+function dfGamma(S){
+  const G = S.gamma;
+  if(!G) return gapBox("Dealer gamma was not computed for this instrument.", "The row predates it, or the chain was not read.");
+  const k = x => x ? `${dfNum(x.strike, 0)} <span class="muted">(${dfSigned(x.from_price, v => (v * 100).toFixed(1) + "%")}, ${posBn(x.usd)})</span>` : "—";
+  return `<div class="note ovwarn" data-nofold style="margin-bottom:10px"><b>A convention, not a count.</b> ${esc(G.convention.charAt(0).toUpperCase() + G.convention.slice(1))}.
+      Where the convention holds, a positive figure means dealers trade against a move and a negative one means they trade with it.</div>
+    <div class="nvtiles">
+      <div class="nvtile"><div class="caps">Net, for a 1% move</div><div class="nvval">${dfSigned(G.net_usd, posBn)}</div><div class="muted nvsub">calls ${posBn(G.call_usd)} less puts ${posBn(G.put_usd)}</div></div>
+      <div class="nvtile"><div class="caps">Its sign flips at</div><div class="nvval">${dfFlip(G)}</div><div class="muted nvsub">read ${posPct(G.span)} either side of the price</div></div>
+      <div class="nvtile"><div class="caps">Most call gamma at</div><div class="nvval" style="font-size:var(--fs-lg)">${k(G.largest_call_gamma_strike)}</div></div>
+      <div class="nvtile"><div class="caps">Most put gamma at</div><div class="nvval" style="font-size:var(--fs-lg)">${k(G.largest_put_gamma_strike)}</div></div>
+    </div>
+    <div class="muted nvsub" style="margin:10px 0 4px">By strike, within 12% of the price. Pale bars are calls and puts; the solid bar is their net.</div>
+    ${dfGammaStrikes(S)}
+    <div class="muted nvsub" style="margin:10px 0 4px">The net if the price were elsewhere, every contract modelled again at each price.</div>
+    ${dfGammaProfile(S)}`;
+}
+
+/* The session's flow: contracts and premium by how soon they expire, and the contracts that stood out. */
+function dfFlow(S){
+  const F = S.flow;
+  if(!F) return gapBox("The session's flow was not computed for this instrument.", "The row predates it, or the chain was not read.");
+  const names = {same_day: "Expired the same day", week: "1 to 7 days", month: "8 to 45 days", later: "46 days and beyond"};
+  const wins = Object.keys(names).map(k => [k, (F.windows || {})[k]]);
+  const pmax = Math.max(...wins.filter(([, w]) => w).map(([, w]) => Math.max(w.call_premium_usd, w.put_premium_usd))) || 1;
+  const wrows = wins.map(([k, w]) => !w ? [names[k], `<span class="muted">not in the chain when it was read</span>`, "", "", ""] :
+    [names[k], `${dfBar(w.call_premium_usd / pmax, C.accent2, 90)} ${posBn(w.call_premium_usd)}`, `${dfBar(w.put_premium_usd / pmax, C.gold, 90)} ${posBn(w.put_premium_usd)}`,
+     w.call_premium_usd ? (w.put_premium_usd / w.call_premium_usd).toFixed(2) : "—", `${posK(w.call_vol)} · ${posK(w.put_vol)}`]);
+  const crow = x => [`${x.kind === "call" ? "Call" : "Put"} ${dfNum(x.strike, x.strike % 1 ? 1 : 0)}`, `${esc(x.expiry)} <span class="muted">(${x.days === 0 ? "same day" : x.days + "d"})</span>`,
+    dfNum(x.volume), dfNum(x.open), x.volume_over_open == null ? "—" : x.volume_over_open.toFixed(1) + "×", x.premium_usd == null ? "—" : "$" + dfNum(x.premium_usd / 1e6, 1) + "m"];
+  const heads = ["Contract", "Expiry", "Traded", "Open before", "Traded ÷ open", "Premium"];
+  return `<div class="note ovwarn" data-nofold style="margin-bottom:10px"><b>No direction.</b> These are contracts and premium that traded. Nothing in the data says which side started a trade, or whether it opened or closed a position.${
+      F.same_day_read === false ? " Contracts that expired on the session were no longer in the chain when it was read, so their trading is not in these totals." : ""}</div>
+    <div class="nvtiles">
+      <div class="nvtile"><div class="caps">Premium traded, puts</div><div class="nvval">${posBn(F.put_premium_usd)}</div><div class="muted nvsub">${posK(F.put_vol)} contracts · delta ${posBn(F.put_delta_traded_usd)}</div></div>
+      <div class="nvtile"><div class="caps">Premium traded, calls</div><div class="nvval">${posBn(F.call_premium_usd)}</div><div class="muted nvsub">${posK(F.call_vol)} contracts · delta ${posBn(F.call_delta_traded_usd)}</div></div>
+      <div class="nvtile"><div class="caps">Puts per call, by premium</div><div class="nvval">${F.pc_premium == null ? "—" : F.pc_premium.toFixed(2)}</div><div class="muted nvsub">by contracts ${F.pc_vol == null ? "—" : F.pc_vol.toFixed(2)}</div></div>
+      <div class="nvtile"><div class="caps">Expired the same day</div><div class="nvval">${F.same_day_read === false ? "—" : posPct(F.same_day_volume_share)}</div><div class="muted nvsub">${
+        F.same_day_read === false ? "not in the chain" : `of contracts · ${posPct(F.same_day_premium_share)} of premium`}</div></div>
+    </div>
+    <h4 style="${VDUR_H4}">By how soon the contracts expire</h4>
+    ${tbl(["", "Calls, premium", "Puts, premium", "Puts per call", "Contracts: calls · puts"], wrows)}
+    ${(F.most_premium || []).length ? drFold("The contracts that carried the most premium", tbl(heads, F.most_premium.map(crow))) : ""}
+    ${(F.more_traded_than_open || []).length ? `<h4 style="${VDUR_H4}">More traded than was open before the session</h4>
+      <div class="muted nvsub" style="margin-bottom:4px">Later expiries only. Some of this is new positions and some was opened and closed in the day; the data does not say which.</div>${tbl(heads, F.more_traded_than_open.map(crow))}`
+      : `<p class="muted" style="margin:10px 0 0">No later-dated contract traded more than was open before the session.</p>`}`;
+}
+
+/* Where open interest was added and removed by strike, against the previous stored night. */
+function dfStrikeChanges(S, prev){
+  const D = S.strike_changes;
+  if(!D) return gapBox("No change by strike is known.", prev ? "The previous night's strikes were bucketed differently, or it has no row for this instrument." : "This is the first stored night; a change needs two.");
+  const col = (label, list, sign) => `<div class="nvtile"><div class="caps">${label}</div>${(list || []).length ? list.map(x => `<div style="margin-top:4px"><b>${dfNum(x.strike, 0)}</b> <span class="muted">${sign}${posK(Math.abs(x.change))}</span></div>`).join("") : `<div class="muted nvsub">none</div>`}</div>`;
+  return `<div class="nvtiles">${col("Calls added", D.calls_added, "+")}${col("Calls removed", D.calls_removed, "−")}${col("Puts added", D.puts_added, "+")}${col("Puts removed", D.puts_removed, "−")}</div>`;
+}
+
+/* Who holds the index futures: the regulator's weekly report. */
+function dfCotLines(S){
+  const H = S.history || [];
+  if(H.length < 8) return "";
+  const narrow = nvNarrow(), W = narrow ? 360 : 680, Hh = 220, L = 50, R = narrow ? 106 : 152, T = 12, B = 26;
+  const keys = [["dealer", "Dealers", C.text], ["asset_mgr", narrow ? "Asset mgrs" : "Asset managers", C.accent2], ["lev_funds", narrow ? "Lev funds" : "Leveraged funds", C.gold]];
+  const all = H.flatMap(h => keys.map(([k]) => h[k])).filter(v => v != null), lo = Math.min(0, ...all), hi = Math.max(0, ...all);
+  const X = i => L + i / (H.length - 1) * (W - L - R), Y = v => T + (1 - (v - lo) / ((hi - lo) || 1)) * (Hh - T - B);
+  // end labels, pushed apart when two lines finish close together
+  const ends = keys.map(([k, label, col]) => ({k, label, col, v: H[H.length - 1][k]})).filter(e => e.v != null).sort((a, b) => Y(a.v) - Y(b.v));
+  let lastY = -99; ends.forEach(e => { e.y = Math.max(Y(e.v) + 4, lastY + 13); lastY = e.y; });
+  const marks = [0, Math.floor((H.length - 1) / 2), H.length - 1];
+  return `<svg viewBox="0 0 ${W} ${Hh}" class="poschart" role="img" aria-label="Net futures position by trader group">
+    <line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="${C.line2 || C.line}"/><text x="${L - 6}" y="${Y(0) + 4}" text-anchor="end" class="pax">0</text>
+    <text x="${L - 6}" y="${Y(hi) + 4}" text-anchor="end" class="pax">${posK(hi)}</text><text x="${L - 6}" y="${Y(lo) + 4}" text-anchor="end" class="pax">${posK(lo)}</text>
+    ${keys.map(([k, label, col]) => { const pts = H.map((h, i) => [i, h[k]]).filter(p => p[1] != null); if(pts.length < 2) return "";
+      return `<polyline fill="none" stroke="${col}" stroke-width="2" points="${pts.map(([i, v]) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")}"/>
+        ${pts.filter((p, j) => j % 4 === 0 || j === pts.length - 1).map(([i, v]) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="5" fill="transparent">${nvTip(`${H[i].d}: ${label} ${dfSigned(v, dfNum)} contracts net`)}</circle>`).join("")}`; }).join("")}
+    ${ends.map(e => `<text x="${W - R + 6}" y="${e.y}" class="pax" fill="${e.col}">${e.label} ${dfSigned(e.v, posK)}</text>`).join("")}
+    ${marks.map(i => `<text x="${X(i)}" y="${Hh - 8}" text-anchor="${i === 0 ? "start" : i === H.length - 1 ? "end" : "middle"}" class="pax">${esc(H[i].d.slice(0, 7))}</text>`).join("")}
+  </svg>`;
+}
+function dfCotMarket(S){
+  const G = S.groups || {}, ks = ["dealer", "asset_mgr", "lev_funds", "other", "small"].filter(k => G[k]);
+  const smax = Math.max(...ks.map(k => Math.abs(G[k].net_share_of_open_interest || 0))) || 1;
+  const rank = p => p == null ? `<span class="muted">—</span>` :
+    `<span class="nvtrack thin" style="display:inline-block;width:70px;vertical-align:middle;background:${C.line};border-radius:4px"><i class="nvmdot" style="left:${(p * 100).toFixed(0)}%;width:9px;height:9px"></i></span> ${posPct(p)}`;
+  const rows = ks.map(k => { const g = G[k], n = g.net;
+    return [esc(g.label), `${dfDiverge((g.net_share_of_open_interest || 0) / smax, n >= 0 ? C.accent2 : C.gold, 110)} <b>${dfSigned(n, posK)}</b>`,
+      g.net_usd == null ? "—" : dfSigned(g.net_usd, posBn), posPct(g.net_share_of_open_interest, 1), dfSigned(g.net_change_1_report, posK), dfSigned(g.net_change_4_reports, posK), rank(g.share_of_3y_at_or_below)]; });
+  return `<div style="margin-top:14px"><b>${esc(S.name || "")}</b> <span class="muted">· as of ${esc(S.report_date)}${S.age_days != null ? ` (${S.age_days} days before the session)` : ""} · ${dfNum(S.open_interest)} contracts open${
+      S.open_interest_change != null ? `, ${dfSigned(S.open_interest_change, dfNum)} on the week` : ""}</span>
+    ${S.stale ? `<div class="note ovwarn" data-nofold style="margin:6px 0">This report is older than a missed release. It is shown with its own date and is not this week's.</div>` : ""}
+    ${tbl(["Group", "Net contracts (long less short)", "In dollars", "Share of open interest", "On the week", "Over 4 reports", "Where it sits in 3 years"], rows)}</div>`;
+}
+function dfCot(P, sym){
+  const Cx = P.cot;
+  if(!Cx || !Cx.markets || !Object.keys(Cx.markets).length) return gapBox("The futures report was not read for this session.", "Positioning in the index futures is unknown here; the option figures above stand without it.");
+  const order = (Cx.order || Object.keys(Cx.markets)).filter(k => Cx.markets[k]), pair = dfPaired(P, sym), first = pair ? [pair, ...order.filter(k => k !== pair)] : order;
+  const lines = pair ? dfCotLines(Cx.markets[pair]) : "";
+  return `<div class="note" data-nofold style="margin-bottom:6px"><b>A count of who holds the futures, a week old.</b> The regulator's weekly report: futures only, positions as of a Tuesday, published the Friday after.
+      It holds no options, swaps or shares, so a group's net here is one leg of a larger book. A dealer short futures is usually long something else against it.</div>
+    ${lines ? `<div class="muted nvsub" style="margin:8px 0 4px">${esc(Cx.markets[pair].name)}: each group's net contracts, report by report (the market beside ${esc(sym)})</div>${lines}` : ""}
+    ${dfCotMarket(Cx.markets[first[0]])}
+    ${first.length > 1 ? drFold(`The other futures markets (${first.slice(1).map(esc).join(", ")})`, first.slice(1).map(k => dfCotMarket(Cx.markets[k])).join("")) : ""}`;
 }
 /* ═══ THE TABS (V14, 2026-11-22; ten since 2026-11-23) ═══════════════════════════════════════
  *
