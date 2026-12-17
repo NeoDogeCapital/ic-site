@@ -614,7 +614,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-17 16:00 · 3eadd21</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-17 16:05 · ddb1757</div>
   </div>
 </section>
 
@@ -652,7 +652,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-17 16:00 · 3eadd21</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-17 16:05 · ddb1757</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -9092,7 +9092,7 @@ function memoDigest(box){
    THREE KINDS OF EVIDENCE, AND THE PAGE KEEPS THEM APART:
      · dealer gamma is a CONVENTION (dealers long every call, short every put). Who holds an option is in no data.
      · the session's flow has NO DIRECTION: contracts and premium traded, never who started a trade.
-     · the futures report IS a count of who holds what, in futures only, as of a Tuesday.
+     · the futures report IS a count of who holds what, in futures only, as of its own report date (usually a Tuesday).
    A hover label is built by nvTip (a literal title tag in a module breaks the build's count of the page's own). */
 const dfNum = (v, dp = 0) => v == null || isNaN(v) ? "—" : Number(v).toLocaleString(undefined, {maximumFractionDigits: dp, minimumFractionDigits: dp});
 const dfSigned = (v, f) => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : "") + f(v);
@@ -9273,7 +9273,7 @@ function dfCot(P, sym){
   if(!Cx || !Cx.markets || !Object.keys(Cx.markets).length) return gapBox("The futures report was not read for this session.", "Positioning in the index futures is unknown here; the option figures above stand without it.");
   const order = (Cx.order || Object.keys(Cx.markets)).filter(k => Cx.markets[k]), pair = dfPaired(P, sym), first = pair ? [pair, ...order.filter(k => k !== pair)] : order;
   const lines = pair ? dfCotLines(Cx.markets[pair]) : "";
-  return `<div class="note" data-nofold style="margin-bottom:6px"><b>A count of who holds the futures, a week old.</b> The regulator's weekly report: futures only, positions as of a Tuesday, published the Friday after.
+  return `<div class="note" data-nofold style="margin-bottom:6px"><b>A count of who holds the futures, a week old.</b> The regulator's weekly report: futures only, positions as of the report's own date (usually a Tuesday), published a few days after.
       It holds no options, swaps or shares, so a group's net here is one leg of a larger book. A dealer short futures is usually long something else against it.</div>
     ${lines ? `<div class="muted nvsub" style="margin:8px 0 4px">${esc(Cx.markets[pair].name)}: each group's net contracts, report by report (the market beside ${esc(sym)})</div>${lines}` : ""}
     ${dfCotMarket(Cx.markets[first[0]])}
