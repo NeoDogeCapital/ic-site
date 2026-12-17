@@ -614,7 +614,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-17 16:05 · ddb1757</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-17 17:41 · d4cb63c</div>
   </div>
 </section>
 
@@ -652,7 +652,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-17 16:05 · ddb1757</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-17 17:41 · d4cb63c</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -8917,6 +8917,8 @@ function posBoard(row){
       <div class="posbtns">${order.map(s => `<button class="fbtn${s === posSym ? " on" : ""}" data-pos="${s}" title="${esc(X[s].name || s)}">${s}</button>`).join("")}</div></div>
     ${(P.problems || []).length ? `<div class="note ovwarn" data-nofold style="margin-bottom:12px"><b>Not everything was read.</b> ${esc(P.problems.join("; "))}</div>` : ""}
     ${dfMatrix(P)}
+    <h4 style="${VDUR_H4}">Puts against calls · ${posSym}</h4>
+    ${dfSplit(S, P.prev_as_of)}
     <h4 style="${VDUR_H4}">${esc(S.name || posSym)} at a glance</h4>
     <div class="nvtiles">
       ${tile(`Put delta expiring ${o.date ? esc(o.date.slice(5)) : "at the monthly expiry"}`, posPct(o.put_delta_share), `${posBn(o.put_delta_usd)} of ${posBn(t.put_delta_usd)} · ${o.days ?? "?"} days · ${posPct(w.put_delta_share)} inside a week`, (o.put_delta_share || 0) >= 0.3 ? "warn" : "")}
@@ -8979,6 +8981,7 @@ function positioningNote(row, anchor){
     ${noteVisual(row)}
     ${b.allocation ? `<div class="bahead"><div class="caps">What it bears on, in Frinz's words</div><p>${esc(b.allocation)}</p></div>` : ""}
     ${b.signal ? `<div class="bahead"><div class="caps">What the volatility markets are signalling for positioning</div><p>${esc(b.signal)}</p></div>` : ""}
+    ${b.calls_puts ? `<div class="bahead"><div class="caps">Puts against calls: what traded and what is open</div><p>${esc(b.calls_puts)}</p></div>` : ""}
     <div class="bgrid">${sec("What expires", b.expiry)}${sec("Positioning", b.positioning)}${sec("Volatility markets", b.volatility)}${sec("Since the previous night", b.changes)}${sec("The holdings", b.holdings)}${sec("What would change it", b.watch_next)}</div>
     <p class="note" style="margin-top:10px">Frinz is an AI analyst, writing from the nightly chain read and nothing else. It describes and states implications; it does not instruct. Open interest does not say who holds a contract; dealer gamma is the usual convention's figure, and the futures report counts futures only. None of these readings has been tested against returns here.</p>
   </div>`;
@@ -9193,6 +9196,42 @@ function dfGamma(S){
     ${dfGammaStrikes(S)}
     <div class="muted nvsub" style="margin:10px 0 4px">The net if the price were elsewhere, every contract modelled again at each price.</div>
     ${dfGammaProfile(S)}`;
+}
+
+/* PUTS AGAINST CALLS (Niko, 2026-12-17: "a graphic like this added to the model engine each day"): one disc a
+   measure, puts against calls, for what TRADED in the session and for everything OPEN. Every figure is in
+   S.split (engines.option_positioning.put_call_split); the page draws the slice and nothing else.
+   SIZES ONLY: a split says how much stood in puts and in calls, never who was long or short it. */
+const dfMoney = v => v == null || isNaN(v) ? "—" : "$" + (Math.abs(v) >= 1e12 ? (v / 1e12).toFixed(2) + "tn" : Math.abs(v) >= 1e9 ? (v / 1e9).toFixed(Math.abs(v) >= 1e11 ? 0 : 1) + "bn" : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(0) + "m" : dfNum(v));
+const DF_SPLIT_WHAT = {volume: "contracts traded in the session", premium: "premium those contracts carried", open_interest: "contracts open",
+  delta: "stock the contracts stand for", gamma: "what that changes for a 1% move in the price", vega: "gain for one point of implied volatility"};
+function dfDisc(m){
+  const f = m.unit === "contracts" ? posK : dfMoney, R = 44, cx = 52, cy = 52;
+  if(m.total == null) return `<div class="nvtile dfdisc"><div class="caps">${esc(m.label)}</div><div class="nvval">—</div><div class="muted nvsub">not kept on this night</div></div>`;
+  const p = m.put_share == null ? 0 : Math.max(0, Math.min(1, m.put_share)), a = p * 2 * Math.PI;
+  // puts from twelve o'clock clockwise; calls are the rest of the disc
+  const x = cx + R * Math.sin(a), y = cy - R * Math.cos(a);
+  const slice = p <= 0 ? "" : p >= 1 ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.gold}"/>` :
+    `<path d="M${cx} ${cy} L${cx} ${cy - R} A${R} ${R} 0 ${p > 0.5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z" fill="${C.gold}" stroke="var(--panel-solid)" stroke-width="1.5"/>`;
+  const ch = m.put_share_change == null ? `<span class="muted">no earlier night</span>` : `${m.put_share_change > 0 ? "+" : ""}${(m.put_share_change * 100).toFixed(1)} pts on the night`;
+  return `<div class="nvtile dfdisc"><div class="caps">${esc(m.label)}</div><div class="nvval">${f(m.total)}</div>
+    <svg viewBox="0 0 104 104" class="poschart" style="max-width:104px;margin:6px 0" role="img" aria-label="${esc(m.label)}: ${(p * 100).toFixed(0)}% puts, ${((1 - p) * 100).toFixed(0)}% calls">
+      ${nvTip(`${m.label}: puts ${f(m.put)}, calls ${f(m.call)}`)}<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.accent2}"/>${slice}</svg>
+    <div class="nvsub"><i class="nvkey" style="background:${C.gold}"></i>puts <b>${f(m.put)}</b> &nbsp; <i class="nvkey" style="background:${C.accent2}"></i>calls <b>${f(m.call)}</b></div>
+    <div class="muted nvsub"><b style="color:${C.text}">${(p * 100).toFixed(0)}% puts</b> · ${ch}</div>
+    <div class="muted nvsub">${DF_SPLIT_WHAT[m.key] || ""}</div></div>`;
+}
+function dfSplit(S, prev){
+  const B = S.split;
+  if(!B) return gapBox("Puts against calls were not kept for this session.", "The row predates the strip; the nightly run after the next close stores it.");
+  const T = B.traded || {}, cov = T.greeks_volume_share;
+  return `<div class="muted nvsub" style="margin-bottom:6px">What traded in the session · against ${esc(prev || "no earlier night")}</div>
+    <div class="nvtiles dfdiscs">${(T.measures || []).map(dfDisc).join("")}</div>
+    <div class="muted nvsub" style="margin:12px 0 6px">Everything open after the session</div>
+    <div class="nvtiles dfdiscs">${((B.open || {}).measures || []).map(dfDisc).join("")}</div>
+    <div class="note" data-nofold style="margin-top:10px"><b>Sizes, not sides.</b> Each disc says how much stood in puts and in calls. It does not say who was long or short them, or whether a trade opened or closed a position.
+      A put's delta is counted as a size. Delta, gamma and vega are modelled at the close${cov == null ? "" : `, on ${posPct(cov)} of the contracts traded: a contract that expired on the session adds volume and premium and no sensitivity`}${
+      T.same_day_read === false ? "; contracts that expired on the session were no longer in the chain when it was read" : ""}.</div>`;
 }
 
 /* The session's flow: contracts and premium by how soon they expire, and the contracts that stood out. */
