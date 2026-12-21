@@ -439,6 +439,15 @@ sup.srank{font:600 var(--fs-xs) var(--mono);color:var(--brand);margin-left:1px}
 .qpend{margin-top:9px;padding:10px 12px;border:1px solid rgba(240,169,74,.3);border-radius:var(--r-md);display:grid;gap:5px;color:var(--muted);line-height:1.45}
 .qfail{margin-top:9px;padding:10px 12px;border:1px solid rgba(239,100,100,.35);border-radius:var(--r-md);color:var(--text);line-height:1.45}
 .qfail b{color:var(--red)}
+/* watchlist (db/109) */
+.wladd{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:0 0 14px}
+.wladd label{display:grid;gap:4px;font-size:var(--fs-sm);color:var(--muted)} .wladd .wlwhy{flex:1 1 280px}
+.wladd input{height:34px} .wladd #wlTk{width:120px;text-transform:uppercase} .wladd .fbtn{height:34px}
+.wlok{margin:0 0 12px;padding:8px 12px;border:1px solid var(--line2);border-left:3px solid var(--green);border-radius:var(--r-md);color:var(--text)}
+.wltable td{vertical-align:top} .wltable .wlnote{max-width:340px;color:var(--muted);font-size:var(--fs-sm);line-height:1.4}
+.wltable .wlact{text-align:right;white-space:nowrap} .wltable tr.wloff td{background:rgba(127,127,127,.06)}
+.wlconfirm{display:flex;gap:10px;align-items:center;flex-wrap:wrap} .wlconfirm input{flex:1 1 240px;height:32px}
+.wlsort{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px} .wlsort.on{text-decoration:underline}
 @media (max-width:640px){ .qrow{grid-template-columns:minmax(0,1fr)} .qmeta{justify-content:flex-start} }
 .gap{border:1px dashed var(--line);border-radius:var(--r-md);padding:12px 14px;color:var(--muted)}
 /* note pictures (memo_tab.js): every figure is stored with the note; the page only draws */
@@ -614,7 +623,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-21 18:27 · 5c0cfad</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-21 18:51 · 8f43558</div>
   </div>
 </section>
 
@@ -652,7 +661,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-21 18:27 · 5c0cfad</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-21 18:51 · 8f43558</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -9318,6 +9327,142 @@ function dfCot(P, sym){
     ${dfCotMarket(Cx.markets[first[0]])}
     ${first.length > 1 ? drFold(`The other futures markets (${first.slice(1).map(esc).join(", ")})`, first.slice(1).map(k => dfCotMarket(Cx.markets[k])).join("")) : ""}`;
 }
+
+/* ═══ WATCHLIST ═══════════════════════════════════════════════════════════════════════════════
+ * Niko, 2026-12-21: "i want to add a watchlist section that allows me to on the site actually take
+ * off and add names from the universe."
+ *
+ * The watchlist is companies.on_watchlist (what the Universe filter and the earnings tracker read).
+ * This section lists it, with what the model reads on each name tonight, and changes it.
+ *
+ * ⚠ THE SITE'S SECOND WRITE PATH, AND IT IS ONE FUNCTION (db/109). The page cannot write a table. It
+ * calls site_watchlist_set(ticker, on, note), which refuses unless the signed-in account may write
+ * (site_users.can_rule), and logs who, when, what and the note. Unlike a ruling it takes effect at
+ * once: nothing the model computes reads the watchlist, so nothing is rerun. It changes no trade,
+ * thesis, grade, buy list or sizing.
+ *
+ * ⚠ MISSING LOOKS MISSING. A name flagged before dated rows were kept has no date and no reason, and
+ * the row says so. The model's read is tonight's grid row; with no grid the cells read "?", never a
+ * blank that looks like "no grade".
+ */
+const WL = {busy: false, err: null, said: null, off: null, sort: "added"};
+async function loadWatchlist(){
+  try{ LIVE.watchlist = await qAll("site_watchlist"); LIVE.watchlistErr = null; }
+  catch(e){ LIVE.watchlist = null; LIVE.watchlistErr = e.message || String(e); }
+  try{ LIVE.watchlistLog = await qAll("site_watchlist_changes", r => r.order("changed_at", {ascending: false})); }
+  catch(e){ LIVE.watchlistLog = null; }
+}
+const wlDay = d => d ? new Date(String(d).slice(0, 10) + "T12:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : "";
+function watchlistCard(){
+  const W = LIVE.watchlist;
+  if(W == null) return card("On the watchlist", "could not be loaded",
+    gapBox("The watchlist did not load.", `A failed read, not an empty list${LIVE.watchlistErr ? " (" + LIVE.watchlistErr + ")" : ""}.`));
+  const M = LIVE.matrixBy || {}, gridOk = LIVE.matrixOk, on = new Set(W.map(r => r.ticker));
+  const q = v => !gridOk ? "?" : v == null ? "—" : v;
+  const rows = W.slice().sort((a, b) => WL.sort === "rank" ? ((M[a.ticker] || {}).qgs_universe_rank ?? 9e9) - ((M[b.ticker] || {}).qgs_universe_rank ?? 9e9) || a.ticker.localeCompare(b.ticker)
+      : WL.sort === "name" ? a.ticker.localeCompare(b.ticker)
+      : String(b.date_added || "").localeCompare(String(a.date_added || "")) || a.ticker.localeCompare(b.ticker));
+  const can = LIVE.canRule === true, held = W.filter(r => r.held).length, bare = W.filter(r => !r.has_record).length;
+  const names = ((typeof D !== "undefined" && D && D.universe) || []).filter(u => !on.has(u.tk)).sort((a, b) => a.tk.localeCompare(b.tk));
+  const add = !can ? `<p class="muted" style="margin:0 0 12px">This account reads the watchlist and cannot change it.</p>`
+    : `<form class="wladd" id="wlForm" autocomplete="off">
+        <label><span>Add a name</span><input class="input" id="wlTk" name="tk" list="wlNames" placeholder="Ticker" maxlength="12" required aria-label="Ticker to add" ${WL.busy ? "disabled" : ""}></label>
+        <datalist id="wlNames">${names.map(u => `<option value="${esc(u.tk)}">${esc(u.name || "")}</option>`).join("")}</datalist>
+        <label class="wlwhy"><span>Why <span class="muted">(optional)</span></span><input class="input" id="wlNote" name="note" maxlength="500" placeholder="What you want to watch it for" ${WL.busy ? "disabled" : ""}></label>
+        <button class="fbtn on" type="submit" ${WL.busy ? "disabled" : ""}>${WL.busy === "add" ? "Adding…" : "Add to the watchlist"}</button>
+      </form>`;
+  const flash = (WL.err ? `<div class="qfail" role="alert" data-nofold><b>Not changed.</b> ${esc(WL.err)}</div>` : "") +
+    (WL.said ? `<div class="wlok" role="status">${esc(WL.said)}</div>` : "");
+  const tr = r => { const m = M[r.ticker] || {}, off = WL.off === r.ticker;
+    return `<tr class="row" data-open="${esc(r.ticker)}" tabindex="0">
+      <td><b>${esc(r.ticker)}</b>${r.held ? ` ${word("held", "dim")}` : ""}${!r.active ? ` ${word("not tracked", "warn", "This name is no longer in the tracked universe; nothing grades it")}` : ""}
+        <div class="muted" style="font-size:var(--fs-sm)">${esc(r.company_name || "")}</div></td>
+      <td>${!gridOk ? "?" : m.grade ? badge("grade", m.grade, {title: m.grade_reason || ""}) : "—"}</td>
+      <td>${!gridOk ? "?" : actionBadge(m.list_action, m.veto_reason)}</td>
+      <td class="num" title="${esc(m.veto_reason || "Place among core names with a QGS rank and no veto; the first 25 are the buy list")}">${!gridOk ? "?" : m.list_rank ?? (m.veto ? "veto" : "—")}</td>
+      <td class="num">${q(m.qgs_universe_rank)}</td>
+      <td class="num">${!gridOk ? "?" : num(m.composite)}</td>
+      <td>${!gridOk ? "?" : trendWord(m.trend)}</td>
+      <td>${!gridOk ? "?" : timingWord(m.timing, m.range_pos)}</td>
+      <td style="white-space:nowrap">${r.date_added ? esc(wlDay(r.date_added)) : `<span class="muted" title="Flagged before dated records were kept">no record</span>`}</td>
+      <td class="wlnote">${r.why_watching ? esc(r.why_watching) : `<span class="muted">${r.has_record ? "no reason given" : "—"}</span>`}</td>
+      ${can ? `<td class="wlact">${off ? "" : `<button class="fbtn" type="button" data-wl="off" data-tk="${esc(r.ticker)}" ${WL.busy ? "disabled" : ""}>Take off</button>`}</td>` : ""}
+    </tr>` + (off ? `<tr class="wloff"><td colspan="${can ? 11 : 10}"><div class="wlconfirm">
+        <span><b>Take ${esc(r.ticker)} off the watchlist?</b> Its record is kept and closed; nothing else changes.</span>
+        <input class="input" id="wlOffNote" maxlength="500" placeholder="Why (optional)" aria-label="Why it is coming off">
+        <button class="fbtn on" type="button" data-wl="confirm" data-tk="${esc(r.ticker)}" ${WL.busy ? "disabled" : ""}>${WL.busy === "off" ? "Taking off…" : "Take it off"}</button>
+        <button class="fbtn" type="button" data-wl="cancel" ${WL.busy ? "disabled" : ""}>Cancel</button></div></td></tr>` : ""); };
+  const th = (k, l) => `<button type="button" class="wlsort${WL.sort === k ? " on" : ""}" data-wl="sort" data-k="${k}">${l}</button>`;
+  const log = LIVE.watchlistLog;
+  return card("On the watchlist",
+    `${plural(W.length, "name")}${held ? ` · ${held} held` : ""}${bare ? ` · ${bare} flagged before dated records were kept` : ""} · the model's read is tonight's${gridOk ? "" : ", and the grid did not load"}`,
+    add + flash +
+    (W.length ? `<div class="table-wrap"><table class="wltable"><thead><tr><th>${th("name", "Name")}</th><th>Grade</th><th>The model says</th><th class="num">List rank</th>
+        <th class="num">${th("rank", "QGS rank")}</th><th class="num">Composite</th><th>200-day state</th><th>Timing</th><th>${th("added", "On since")}</th><th>Why</th>${can ? "<th></th>" : ""}</tr></thead>
+        <tbody>${rows.map(tr).join("")}</tbody></table></div>`
+      : `<p class="muted">Nothing is on the watchlist.</p>`) +
+    (log == null ? `<p class="muted" style="margin-top:12px">The record of changes made here did not load.</p>`
+      : `<details style="margin-top:12px"><summary>${plural(log.length, "change")} made on the site in the last 180 days</summary>${
+          log.length ? `<div class="list">${log.map(g => `<div class="li"><span><b>${esc(g.ticker)}</b> ${g.action === "ADD" ? "added" : "taken off"}${g.note ? `: ${esc(g.note)}` : ""}</span>
+            <span class="muted" style="font-size:var(--fs-sm);white-space:nowrap">${esc(g.changed_name || "a member")} · ${esc(wlDay(g.changed_at))}</span></div>`).join("")}</div>`
+          : `<p class="muted">None yet. Names put on by hand before 2026-12-21 are in the journal, not here.</p>`}</details>`) +
+    `<div class="note" style="margin-top:12px">The watchlist is a list of names to keep an eye on. It is what the Universe filter shows and what the earnings tracker follows beside the holdings. Putting a name on it or taking one off changes no trade, thesis, grade or buy list. A change takes effect at once and is recorded with who made it and when; the Universe tab's own Watchlist filter follows after the next nightly build.</div>`);
+}
+function watchlistWire(box){
+  if(!box || !box.addEventListener || !box.dataset || box.dataset.wlWired) return;
+  box.dataset.wlWired = "1";
+  const redraw = () => { box.innerHTML = watchlistCard(); };
+  const send = async (tk, on, note, what) => {
+    if(WL.busy) return;
+    WL.busy = what; WL.err = null; WL.said = null; redraw();
+    let msg = null;
+    try{ const res = await SB.rpc("site_watchlist_set", {p_ticker: tk, p_on: on, p_note: note || null}); if(res.error) msg = res.error.message || String(res.error); }
+    catch(e){ msg = "It could not be sent (" + (e.message || String(e)) + "). Nothing was changed."; }
+    WL.busy = false;
+    if(msg){ WL.err = msg; redraw(); return; }
+    WL.off = null; WL.said = `${tk} ${on ? "is on the watchlist" : "is off the watchlist"}.`;
+    await loadWatchlist();
+    // the payload's own flag, so the Universe filter on this page load agrees with what was just done
+    if(typeof D !== "undefined" && D && D.universe){ const u = D.universe.find(x => x.tk === tk); if(u) u.watch = on; }
+    redraw();
+  };
+  box.addEventListener("submit", ev => { if(!ev.target || ev.target.id !== "wlForm") return; ev.preventDefault();
+    const tk = (box.querySelector("#wlTk").value || "").trim().toUpperCase(), note = (box.querySelector("#wlNote").value || "").trim();
+    if(tk) send(tk, true, note, "add"); });
+  box.addEventListener("click", ev => {
+    const b = ev.target.closest ? ev.target.closest("[data-wl]") : null;
+    if(b){ ev.stopPropagation();
+      if(b.dataset.wl === "sort"){ WL.sort = b.dataset.k; redraw(); }
+      else if(b.dataset.wl === "off"){ WL.off = b.dataset.tk; WL.err = null; WL.said = null; redraw(); const i = box.querySelector("#wlOffNote"); if(i) i.focus(); }
+      else if(b.dataset.wl === "cancel"){ WL.off = null; redraw(); }
+      else if(b.dataset.wl === "confirm"){ send(b.dataset.tk, false, (box.querySelector("#wlOffNote") || {}).value || "", "off"); }
+      return; }
+    if(ev.target.closest && ev.target.closest(".wloff, .wladd, input, summary, a")) return;
+    const tr = ev.target.closest ? ev.target.closest("tr[data-open]") : null;
+    if(tr && typeof openName === "function") openName(tr.dataset.open);
+  });
+  box.addEventListener("keydown", ev => { if(ev.key !== "Enter") return;
+    if(ev.target && ev.target.id === "wlOffNote"){ ev.preventDefault(); const c = box.querySelector('[data-wl="confirm"]'); if(c) c.click(); return; }
+    const tr = ev.target && ev.target.matches && ev.target.matches("tr[data-open]") ? ev.target : null;
+    if(tr && typeof openName === "function") openName(tr.dataset.open); });
+}
+async function watchlistLoad(){
+  await ensureMatrix();
+  if(LIVE.canRule == null && typeof loadRulings === "function") await loadRulings();     // asks the database whether this account may write
+  await loadWatchlist();
+}
+// as a section of the Universe tab
+async function watchlistSection(el){
+  await watchlistLoad();
+  el.innerHTML = `<div class="wlbox">${watchlistCard()}</div>`;
+  watchlistWire(el.querySelector ? el.querySelector(".wlbox") : null);
+}
+// as a page of its own (the redesigned site)
+async function watchlistAll(el){
+  await watchlistLoad();
+  el.innerHTML = head("Research", "Watchlist", `<span class="muted">names to keep an eye on · add or take off here</span>`) + `<div class="wlbox">${watchlistCard()}</div>`;
+  watchlistWire(el.querySelector ? el.querySelector(".wlbox") : null);
+}
 /* ═══ THE TABS (V14, 2026-11-22; ten since 2026-11-23) ═══════════════════════════════════════
  *
  * PROCESS_AUDIT_2026-11.md §6. The site had ten flat tabs, and the first screen did not say what
@@ -9802,6 +9947,7 @@ async function universeAll(el){
   el.innerHTML = head("Universe", "Every tracked name",
     `<span class="muted">${core} core names${M.length > core ? ` · ${M.length - core} in the micro sleeve` : ""} · grid of ${esc(M[0].as_of || "?")} · click a row to open the name</span>`);
   await section(el, "Every name", x => grid(x), "", true);
+  await section(el, "Watchlist", x => watchlistSection(x), `<span class="muted">names to keep an eye on · add or take off here</span>`);
   await section(el, "Quad map", x => universe(x), "", true);
 }
 
