@@ -1017,7 +1017,7 @@ html.v2[data-theme="light"]{--q1:#1b77aa}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-29 20:00 · 3c22609</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-29 20:26 · 12dd96b</div>
   </div>
 </section>
 
@@ -1030,7 +1030,7 @@ html.v2[data-theme="light"]{--q1:#1b77aa}
     <div class="v-foot">
       <div id="pipestate"></div>
       <div id="asof"></div>
-      <div class="v-stamp" title="page build">2026-12-29 20:00 · 3c22609</div>
+      <div class="v-stamp" title="page build">2026-12-29 20:26 · 12dd96b</div>
       <div class="v-footrow"><button type="button" id="vtheme">Dark theme</button><button type="button" id="lock" title="Sign out">Sign out</button></div>
       <a class="v-prev" href="v1.html" title="The site as it was before 2026-12-21, kept as a fallback">Previous design</a>
     </div>
@@ -10733,7 +10733,10 @@ function overview(el){
   mk(document.getElementById("ovTree"), {
     tooltip:{trigger:"item",formatter:p=> p.data.h ? `<b>${p.data.h.tk}</b> ${esc(p.data.h.name)}<br>weight ${pct(p.data.h.weight,1,false)} · P&L ${pct(p.data.h.pl)} with distributions` : `<b>${p.name}</b><br>${pct(p.value,1,false)}`},
     series:[{type:"treemap",roam:false,nodeClick:false,breadcrumb:{show:false},width:"100%",height:"100%",top:0,
-      upperLabel:{show:true,height:20,color:C.muted,fontSize:11,backgroundColor:"transparent"},
+      // formatter: a sector's strip takes its words from `label.formatter` below unless it has its own, and that
+      // one answers "" for a sector (it is written for holdings). The strip was reserved and left EMPTY until
+      // 2026-12-29: "weight by sector" with no sector named. {b} is the node's own name.
+      upperLabel:{show:true,height:20,color:C.muted,fontSize:11,backgroundColor:"transparent",formatter:"{b}"},
       itemStyle:{borderColor:v2Ink("#0a0d12"),borderWidth:2,gapWidth:2},
       levels:[{itemStyle:{borderColor:v2Ink("#0a0d12"),borderWidth:3,gapWidth:3}},{itemStyle:{borderColor:v2Ink("#0a0d12"),borderWidth:1,gapWidth:1}}],
       label:{show:true,formatter:p=>p.data.h?`${p.data.h.tk}\n${pct(p.data.h.pl,0)}`:"",color:v2Ink("#fff"),fontSize:11,fontWeight:600},
