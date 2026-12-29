@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="v2" data-theme="light">
+<html lang="en" class="v2 v3" data-theme="light" data-rail="glass">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1010,6 +1010,494 @@ html.v2 .mtab div{background:var(--sunken)}
 /* Q1 is written as a word as well as drawn: the series blue is 4.4:1 on white, this step of it is 4.9:1 */
 html.v2[data-theme="light"]{--q1:#1b77aa}
 </style>
+<style id="v3css">
+/* Hallmark · redesign: restyle · shape: app screen · theme: brand (maroon and copper from the firm's logo, Hanken Grotesk) · built: the project · v2.0.0
+ * critique: glass is the control layer only (rail, returns band, menus, the drawer's edge); figures, tables, charts and warnings sit on solid surfaces
+ * answered 3 (side stripe on .gap and .v-drq): that bar is the site's mark for a failed read and a waiting ruling; DESIGN.md says a warning is never restyled, so it stays
+ * answered F7 (one container recipe): an operating screen keeps one surface so the figures differ, not the boxes
+ * answered 29 (glass): asked for by name (2026-12-29: "use elements of liquid glass where they could potentially fit"); kept to the floating layer, with solid fallbacks below
+ * answered 41 (dark surface, no text colour): the inks are tokens that change with the theme in the same block as the surfaces
+ * A DRAFT, NOT PUBLISHED. scripts/site_v3/build_v3.py lays this over the page scripts/site_v2 builds; nothing here is on the site.
+ *
+ * THREE LAYERS, like v2.css, and the same rule: a colour or a size has ONE HOME, the token block.
+ *   1 · TOKENS      new values for v2's own token names, plus the materials (glass, elevation, the ambient field)
+ *   2 · SURFACES    the page, cards, stat rows, tables, controls: spacing on an 4/8 grid, elevation instead of hairlines
+ *   3 · CHROME      the floating rail, the floating returns band, tabs, the drawer, menus, the palette, tooltips
+ * Below the token block there is no literal colour (tests/test_site_v3.py holds it).
+ * ═════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · tokens ─────────────────────────────────────────────────────────────────────────────── */
+html.v3{
+  --fs-xs:12px; --fs-sm:12px; --fs-md:13px; --fs-base:14px; --fs-lg:16px; --fs-xl:20px; --fs-2xl:26px; --fs-3xl:32px;
+  --r:18px; --r-xs:4px; --r-sm:10px; --r-md:18px; --r-lg:18px; --r-xl:22px; --r-pill:999px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px; --sp-10:40px;
+  --rail-w:232px; --band-box:74px; --band-h:98px;            /* --band-h is what a sticky block below the band must clear */
+  --gutter:32px; --inset:12px;
+  --blur:22px; --blur-sm:14px;
+  --ease:cubic-bezier(.2,.7,.2,1); --dur:140ms;
+}
+html:root[data-theme="light"]{
+  --ground:#f4f2ef; --surface:#ffffff; --sunken:#efece8; --hover:#f6f3f0;
+  --ink:#1b1516; --ink2:#51474a; --ink3:#746969;
+  --rule:#ece7e2; --rule2:#d9d1cb;
+  --field-a:rgba(175,100,82,.13); --field-b:rgba(109,47,57,.07); --field-c:rgba(31,127,181,.06);
+  --glass:rgba(255,255,255,.62); --glass-strong:rgba(255,255,255,.80); --glass-solid:#fbfaf8;
+  --glass-edge:rgba(255,255,255,.85); --glass-line:rgba(27,21,22,.07);
+  --glass-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 0 0 1px rgba(27,21,22,.06), 0 10px 30px -14px rgba(43,23,27,.22), 0 2px 6px -2px rgba(43,23,27,.08);
+  --e1:0 0 0 1px rgba(27,21,22,.05), 0 1px 2px rgba(27,21,22,.04), 0 10px 28px -18px rgba(43,23,27,.16);
+  --e2:0 0 0 1px rgba(27,21,22,.06), 0 4px 12px -4px rgba(43,23,27,.10), 0 18px 44px -20px rgba(43,23,27,.24);
+  --e3:0 0 0 1px rgba(27,21,22,.07), 0 24px 70px -22px rgba(43,23,27,.38), 0 8px 22px -10px rgba(43,23,27,.16);
+  --press:0 1px 2px rgba(27,21,22,.10), 0 0 0 1px rgba(27,21,22,.05);
+  --scrim:rgba(40,28,30,.22);
+  --rail-bg:var(--glass); --rail-ink:var(--ink); --rail-item:var(--ink2); --rail-dim:var(--ink3);
+  --rail-sel:var(--surface); --rail-sel-ink:var(--action); --rail-line:var(--glass-line); --rail-hover:rgba(27,21,22,.045);
+  --grid-line:rgba(27,21,22,.07); --plot-fade:.16;
+  --toast:rgba(27,21,22,.86); --toast-ink:#ffffff; --mark-filter:none;
+  --ox-bg:rgba(48,24,29,.90); --ox-ink:#f3e9e5; --ox-item:#dccfca; --ox-dim:#b9a6a1; --ox-sel:rgba(255,255,255,.12); --ox-sel-ink:#f6d9cf; --ox-line:rgba(255,255,255,.10); --ox-hover:rgba(255,255,255,.07);
+  --mark-reversed:brightness(0) invert(.94);
+}
+html:root[data-theme="dark"]{
+  --ground:#0f0d0e; --surface:#181516; --sunken:#131011; --hover:#201c1d;
+  --ink:#f1ebe9; --ink2:#beb3b1; --ink3:#968b8b;
+  --rule:rgba(255,255,255,.075); --rule2:rgba(255,255,255,.15);
+  --field-a:rgba(175,100,82,.16); --field-b:rgba(109,47,57,.22); --field-c:rgba(61,143,221,.07);
+  --glass:rgba(30,26,27,.58); --glass-strong:rgba(30,26,27,.80); --glass-solid:#1c1819;
+  --glass-edge:rgba(255,255,255,.10); --glass-line:rgba(255,255,255,.08);
+  --glass-shadow:0 1px 0 rgba(255,255,255,.07) inset, 0 0 0 1px rgba(255,255,255,.07), 0 14px 36px -14px rgba(0,0,0,.7);
+  --e1:0 0 0 1px rgba(255,255,255,.06), 0 10px 28px -18px rgba(0,0,0,.6);
+  --e2:0 0 0 1px rgba(255,255,255,.08), 0 18px 44px -20px rgba(0,0,0,.75);
+  --e3:0 0 0 1px rgba(255,255,255,.09), 0 28px 80px -22px rgba(0,0,0,.85);
+  --press:0 1px 2px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.07);
+  --scrim:rgba(0,0,0,.45);
+  --rail-bg:var(--glass); --rail-ink:var(--ink); --rail-item:var(--ink2); --rail-dim:var(--ink3);
+  --rail-sel:rgba(255,255,255,.09); --rail-sel-ink:var(--action); --rail-line:var(--glass-line); --rail-hover:rgba(255,255,255,.05);
+  --grid-line:rgba(255,255,255,.07); --plot-fade:.10;
+  --toast:rgba(241,235,233,.90); --toast-ink:#181516; --mark-filter:var(--mark-reversed);
+  --ox-bg:rgba(38,20,24,.86); --ox-ink:#f3e9e5; --ox-item:#dccfca; --ox-dim:#b9a6a1; --ox-sel:rgba(255,255,255,.12); --ox-sel-ink:#f6d9cf; --ox-line:rgba(255,255,255,.10); --ox-hover:rgba(255,255,255,.07);
+  --mark-reversed:brightness(0) invert(.94);
+}
+/* THE OXBLOOD RAIL, kept as a choice (the 2026-12-21 ruling). The same floating panel, tinted with the firm's maroon. */
+html.v3[data-rail="oxblood"]{
+  --rail-bg:var(--ox-bg); --rail-ink:var(--ox-ink); --rail-item:var(--ox-item); --rail-dim:var(--ox-dim);
+  --rail-sel:var(--ox-sel); --rail-sel-ink:var(--ox-sel-ink); --rail-line:var(--ox-line); --rail-hover:var(--ox-hover);
+  --mark-filter:var(--mark-reversed);
+}
+
+/* ── 2 · surfaces ───────────────────────────────────────────────────────────────────────────── */
+html.v3,html.v3 body{overflow-x:clip}
+html.v3 body{background:
+    radial-gradient(1100px 720px at -6% -8%,var(--field-a),transparent 62%),
+    radial-gradient(900px 620px at 104% -6%,var(--field-b),transparent 58%),
+    radial-gradient(1200px 820px at 58% 112%,var(--field-c),transparent 62%),
+    var(--ground);
+  background-attachment:fixed;font:var(--fs-base)/1.5 var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+html.v3 :focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:6px}
+
+html.v3 main#view{max-width:1520px;padding:var(--sp-2) var(--gutter) 96px}
+html.v3 .pagehead{margin:var(--sp-10) 0 var(--sp-4)}
+html.v3 .pagehead h2{font-size:var(--fs-xl)!important;font-weight:600;line-height:1.2;text-wrap:balance}
+html.v3 #app .pagehead h2,html.v3 #app .v-head h1,html.v3 #app .kpi .v,html.v3 #app .v-cell .v-v,html.v3 #app .v-rvhead h3{letter-spacing:-.02em!important}
+html.v3 main#view .v-first.pagehead,html.v3 main#view .v-first{margin-top:var(--sp-5)}
+
+html.v3 .grid{gap:var(--sp-6)}
+html.v3 .card,html.v3 .v-panel,html.v3 .v-rvmain,html.v3 .v-rvside{background:var(--surface);border:0;border-radius:var(--r-md);box-shadow:var(--e1)}
+html.v3 .card{padding:var(--sp-5) var(--sp-6) var(--sp-5)}
+html.v3 .card .card{box-shadow:none;border-radius:0;padding:0;background:none}
+html.v3 .card h3{font-size:15px;font-weight:600;line-height:1.3}
+html.v3 .card .sub{font-size:var(--fs-sm);color:var(--ink3);margin-top:4px}
+html.v3 .card-h{margin-bottom:var(--sp-4);align-items:flex-start}
+html.v3 .chart{height:300px} html.v3 .chart.tall{height:380px} html.v3 .chart.sm{height:230px}
+
+/* a stat row: one surface, no boxes inside it, the figure large */
+html.v3 .kpis{border:0;box-shadow:var(--e1);border-radius:var(--r-md);margin-bottom:var(--sp-6)}
+html.v3 .kpi{padding:var(--sp-5) var(--sp-6);border-left:1px solid var(--rule)}
+html.v3 .kpi .v{font-size:var(--fs-2xl);font-weight:600;line-height:1.15;margin-top:8px}
+html.v3 .kpi .n{font-size:var(--fs-sm);color:var(--ink3);margin-top:8px;line-height:1.4}
+html.v3 .mini div,html.v3 .kv,html.v3 .nvp{border:0;background:var(--sunken);border-radius:var(--r-sm);padding:12px 16px}
+
+/* tables: horizontal rules only, a taller row, the head quiet */
+html.v3 .table-wrap{border:0;border-radius:var(--r-md);box-shadow:var(--e1);background:var(--surface)}
+html.v3 .card .table-wrap{box-shadow:none;border-radius:0}
+html.v3 .tbl th,html.v3 .t th{font:500 var(--fs-sm) var(--font);color:var(--ink3);padding:12px 16px;border-bottom:1px solid var(--rule);background:var(--surface)}
+html.v3 .tbl td{padding:12px 16px;border-bottom:1px solid var(--rule);vertical-align:middle}
+html.v3 .t td{padding:12px 16px;border-bottom:1px solid var(--rule)}
+html.v3 .tbl.dense td{padding-top:8px;padding-bottom:8px}
+html.v3 .tbl th:first-child,html.v3 .tbl td:first-child,html.v3 .t th:first-child,html.v3 .t td:first-child{padding-left:var(--sp-6)}
+html.v3 .tbl th:last-child,html.v3 .tbl td:last-child,html.v3 .t th:last-child,html.v3 .t td:last-child{padding-right:var(--sp-6)}
+html.v3 .card .tbl th:first-child,html.v3 .card .tbl td:first-child,html.v3 .card .t th:first-child,html.v3 .card .t td:first-child{padding-left:0}
+html.v3 .card .tbl th:last-child,html.v3 .card .tbl td:last-child,html.v3 .card .t th:last-child,html.v3 .card .t td:last-child{padding-right:0}
+html.v3 .tbl tbody tr,html.v3 .t tr.row{transition:background var(--dur) var(--ease)}
+html.v3 .tbl tbody tr:hover,html.v3 .t tr.row:hover,html.v3 .todayrow:hover{background:var(--hover)}
+html.v3 .tk{font-weight:600;font-size:var(--fs-base)}
+html.v3 .v-table th{padding:0 12px 8px} html.v3 .v-table td{padding:12px;font-size:var(--fs-md)}
+html.v3 .v-table th:first-child,html.v3 .v-table td:first-child{padding-left:var(--sp-6)}
+html.v3 .v-table th:last-child,html.v3 .v-table td:last-child{padding-right:var(--sp-6)}
+html.v3 .v-table tr.v-sel td{background:var(--link-soft)}
+
+/* badges keep their box (the eight registered sets); the box is softer */
+html.v3 .chip{border-radius:7px;padding:4px 8px;font:600 var(--fs-sm) var(--font)}
+html.v3 .bar{height:6px;border-radius:var(--r-pill);background:var(--neutral-bg)} html.v3 .bar i{border-radius:var(--r-pill)}
+
+/* controls: one height, one radius; a press is felt */
+html.v3 .fbtn,html.v3 .lock,html.v3 .tfb,html.v3 .indchip,html.v3 .bbtn{min-height:32px;padding:0 12px;border:0;border-radius:var(--r-sm);background:var(--surface);box-shadow:var(--press);color:var(--ink2);font:500 var(--fs-md) var(--font);
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),transform var(--dur) var(--ease)}
+html.v3 .fbtn:hover,html.v3 .lock:hover,html.v3 .tfb:hover,html.v3 .indchip:hover,html.v3 .bbtn:hover:not([disabled]){background:var(--hover);color:var(--ink)}
+html.v3 .fbtn:active,html.v3 .tfb:active,html.v3 .indchip:active,html.v3 .bbtn:active:not([disabled]),html.v3 .btn:active,html.v3 a.v-go:active{transform:scale(.975)}
+html.v3 .fbtn.on,html.v3 .tfb.on,html.v3 .indchip.on,html.v3 .lock[aria-pressed="true"]{background:var(--link-soft);box-shadow:0 0 0 1px var(--link) inset;color:var(--ink)}
+html.v3 .btn,html.v3 a.v-go{border-radius:var(--r-sm);box-shadow:var(--press);transition:filter var(--dur) var(--ease),transform var(--dur) var(--ease)}
+html.v3 a.v-go{height:34px;padding:0 16px}
+html.v3 .input,html.v3 .search,html.v3 .fnum,html.v3 .fsel select,html.v3 .qform textarea,html.v3 .mktsearch input{border:0;box-shadow:0 0 0 1px var(--rule2) inset;border-radius:var(--r-sm);background:var(--surface);min-height:34px;padding-left:12px;padding-right:12px;transition:box-shadow var(--dur) var(--ease)}
+html.v3 .input:focus,html.v3 .search:focus,html.v3 .fnum:focus,html.v3 .fsel select:focus,html.v3 .qform textarea:focus,html.v3 .mktsearch input:focus{box-shadow:0 0 0 2px var(--link) inset}
+html.v3 .search{border-radius:var(--r-pill);padding-left:16px;width:220px}
+html.v3 .filters{gap:var(--sp-3);margin-bottom:var(--sp-4)}
+html.v3 .seg,html.v3 .v-seg{background:var(--sunken);border-radius:var(--r-pill);padding:4px;gap:2px}
+html.v3 .seg button,html.v3 .v-seg button{height:28px;padding:0 12px;border-radius:var(--r-pill);font:500 var(--fs-sm) var(--font);transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+html.v3 .seg button.on,html.v3 .v-seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--press)}
+
+/* notes and read-outs */
+html.v3 .brief,html.v3 .brief.universe,html.v3 .brief.morning{background:var(--surface);border:0;box-shadow:var(--e1);border-radius:var(--r-md)}
+html.v3 .brief h3{font-size:var(--fs-xl);font-weight:600;line-height:1.25;text-wrap:balance}
+html.v3 .sec{margin-top:var(--sp-6)} html.v3 .sec p,html.v3 .sec li{line-height:1.6}
+html.v3 .gap{border:0;border-left:3px solid var(--warn);border-radius:var(--r-sm);padding:12px 16px}      /* a failed read keeps its bar and its tint */
+html.v3 .card > .card-h + p.muted:last-child,html.v3 .card > p.muted:only-child{padding:16px 20px;border-radius:var(--r-sm)}
+html.v3 .qform{border:0;border-radius:var(--r-sm);background:var(--sunken);padding:12px}
+html.v3 .v-foldh,html.v3 button.v-fold{border:0;border-radius:var(--r-sm);padding:12px 16px!important;margin-top:var(--sp-4)!important;transition:background var(--dur) var(--ease)}
+html.v3 .card.v-foldable > .card-h{border-radius:var(--r-sm)}
+html.v3 main#view > .v-none{border:0;background:var(--sunken);border-radius:var(--r-md);padding:20px 24px}
+
+/* Home's panels and the docket */
+html.v3 .v-cols{gap:var(--sp-6);margin-top:var(--sp-5)} html.v3 .v-stack{gap:var(--sp-6)}
+html.v3 .v-ph{padding:var(--sp-5) var(--sp-6) 0} html.v3 .v-ph h2{font-size:15px;font-weight:600}
+html.v3 .v-pb{padding:var(--sp-4) var(--sp-6) var(--sp-5)}
+html.v3 .v-mv{grid-template-columns:56px 1fr 68px 64px;gap:16px;padding:12px 0}
+html.v3 .v-mvbar,html.v3 .v-mvbar i{height:8px} html.v3 .v-mvbar i{border-radius:var(--r-pill)}
+html.v3 .v-qgh{padding:12px var(--sp-6) 8px} html.v3 .v-qi{padding:12px var(--sp-6) 16px}
+html.v3 .v-qi.v-cur{background:var(--hover)}
+html.v3 .v-qcl{padding:12px var(--sp-6)} html.v3 .v-qdr{padding:2px var(--sp-6) 16px}
+html.v3 .v-qgl,html.v3 .v-due{border-radius:var(--r-pill);padding:2px 8px}
+html.v3 .v-rvmain,html.v3 .v-rvside{padding:8px var(--sp-6) var(--sp-5)}
+html.v3 .v-rvbar{top:calc(var(--band-h) + 4px);box-shadow:var(--e2)}
+html.v3 .v-drq{border:0;border-left:3px solid var(--warn);box-shadow:var(--e1);border-radius:var(--r-sm)}
+html.v3 kbd{border:0;box-shadow:0 0 0 1px var(--rule2),0 1px 0 var(--rule2);border-radius:5px;padding:2px 4px}
+
+/* charts drawn as SVG by the page's own code: round joins, the page's face, quieter rules */
+html.v3 #app svg text,html.v3 .drawer svg text{font-family:var(--font)}
+html.v3 #app svg polyline,html.v3 #app svg path,html.v3 .drawer svg polyline,html.v3 .drawer svg path{stroke-linejoin:round;stroke-linecap:round}
+html.v3 .v-chart text{font:500 12px var(--font);fill:var(--ink3)}
+html.v3 .v-chart .z-end{font-weight:600;fill:var(--ink)}
+html.v3 .v-legend{gap:20px;font-size:var(--fs-md)} html.v3 .v-legend i{width:14px;height:3px;border-radius:var(--r-pill);margin-right:8px}
+html.v3 .v-legend b{font-weight:600;color:var(--ink);margin-left:8px}
+
+/* ── 2b · pages laid out again ──────────────────────────────────────────────────────────────── */
+/* HOME (v3.js, v3Home). Left: what happened. Right: what needs a ruling. Keith's note runs the full width below. */
+html.v3 .z-home{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:var(--sp-6)}
+html.v3 .z-figs{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 32px;margin-bottom:var(--sp-3);font-size:var(--fs-md);color:var(--ink2)}
+html.v3 .z-figs i{display:inline-block;width:14px;height:3px;border-radius:var(--r-pill);margin-right:8px;vertical-align:middle}
+html.v3 .z-figs b{margin-left:8px;font-size:var(--fs-xl);font-weight:600;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+html.v3 .z-figs .z-gap{margin-left:auto}
+html.v3 .z-figs .z-gap b.v-up{color:var(--up)} html.v3 .z-figs .z-gap b.v-down{color:var(--down)}
+html.v3 .z-foot{padding-top:var(--sp-3);display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline;font-size:var(--fs-sm)}
+html.v3 .z-mv2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4) var(--sp-8)}
+html.v3 .z-mvh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:8px;font-size:var(--fs-sm);color:var(--ink3)}
+html.v3 .z-mvh b{font-size:var(--fs-md);font-weight:600;color:var(--ink)}
+html.v3 a.z-mv{display:grid;grid-template-columns:52px minmax(0,1fr) 60px 48px;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--rule);
+  font-size:var(--fs-md);color:inherit;text-decoration:none;font-variant-numeric:tabular-nums;transition:background var(--dur) var(--ease)}
+html.v3 a.z-mv:hover{background:var(--hover)}
+html.v3 a.z-mv b{font-weight:600} html.v3 a.z-mv span:nth-child(3),html.v3 a.z-mv span:nth-child(4){text-align:right}
+html.v3 .z-bar{height:8px;border-radius:var(--r-pill);background:var(--sunken);overflow:clip}
+html.v3 .z-bar i{display:block;height:8px;border-radius:var(--r-pill)}
+html.v3 .z-mvnone{padding:8px 0;border-top:1px solid var(--rule);font-size:var(--fs-md);color:var(--ink3)}
+html.v3 .z-notes{margin-top:var(--sp-2)}
+html.v3 .z-notes .bgrid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--sp-5) var(--sp-8)}
+
+/* PERFORMANCE › SUMMARY, for the equity model (the view that carries the quad mix). The page's own overview()
+   draws every card; this only places them: figures, then the growth line beside the reports that are coming,
+   then what the book is made of (the quad mix as one band, the allocation map beside each position's result).
+   The cards are placed with `order`, so the order a keyboard meets them in is still the order they are written in.
+   ⚠ Every rule here hangs off the box that holds the quad mix. A client model's summary has no quad mix and keeps
+   the page's own layout: a card rule without that prefix reorders its cards too (seen, and fixed, 2026-12-29). */
+html.v3 main#view div:has(> .kpis):has(#ovQuad){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--sp-6)}
+html.v3 main#view div:has(> .kpis):has(#ovQuad) > *{grid-column:1 / -1}
+html.v3 main#view div:has(> .kpis):has(#ovQuad) > .kpis{margin:0;order:1}
+html.v3 main#view div:has(> .kpis):has(#ovQuad) > .pagehead{margin-bottom:0}
+html.v3 main#view div:has(> .kpis):has(#ovQuad) > .grid:not([data-vhide]),html.v3 main#view div:has(> .kpis):has(#ovQuad) > div:not([class]){display:contents}
+html.v3 main#view div:has(> .kpis):has(#ovQuad) .card:has(> #ovCum){grid-column:1 / span 8;order:2}
+html.v3 main#view div:has(> .kpis):has(#ovQuad) .card:has(> #ovER){grid-column:9 / span 4;order:3}
+html.v3 main#view div:has(> .kpis):has(#ovQuad) .card:has(> #ovQuad){grid-column:1 / -1;order:4;display:grid;grid-template-columns:200px minmax(0,1fr);align-items:center;gap:var(--sp-6);padding-top:var(--sp-4);padding-bottom:var(--sp-4)}
+html.v3 main#view div:has(> .kpis):has(#ovQuad) .card:has(> #ovQuad) > .card-h{margin:0}
+html.v3 main#view div:has(> .kpis):has(#ovQuad) .card:has(> #ovTree){grid-column:1 / span 7;order:5}
+html.v3 main#view div:has(> .kpis):has(#ovQuad) .card:has(> #ovPL){grid-column:8 / span 5;order:6}
+html.v3 main#view div:has(> .kpis):has(#ovQuad) #ovCum{height:420px} html.v3 main#view div:has(> .kpis):has(#ovQuad) #ovQuad{height:76px} html.v3 main#view div:has(> .kpis):has(#ovQuad) #ovTree,html.v3 main#view div:has(> .kpis):has(#ovQuad) #ovPL{height:440px}
+html.v3 #ovER .li{gap:12px} html.v3 #ovER .li > span:first-child{min-width:0;overflow:clip;text-overflow:ellipsis;white-space:nowrap}
+html.v3 #ovER .li > span:last-child{white-space:nowrap;flex:none}
+
+/* PERFORMANCE › ANALYTICS. performanceView() draws thirteen cards in equal boxes; here they are placed by what
+   each is: the return line full width with the drawdown under it on the same dates, the four rolling measures as
+   one row of small charts, then the monthly pair, the three distributions, and the ratios beside the method.
+   Every rule hangs off a chart id only this view has, and each stays inside the grid the page wrote it in. */
+html.v3 main#view div:has(> .kpis):has(#pCum) > .grid{margin-top:var(--sp-6)!important}
+html.v3 main#view .grid:has(> .card > #pCum){grid-template-columns:repeat(12,minmax(0,1fr))}
+html.v3 main#view .grid:has(> .card > #pCum) > .card{grid-column:span 3}
+html.v3 main#view .grid:has(> .card > #pCum) > .card:has(> #pCum),html.v3 main#view .grid:has(> .card > #pCum) > .card:has(> #pDD){grid-column:1 / -1}
+html.v3 #pCum{height:340px} html.v3 #pDD{height:200px}
+html.v3 #pSharpe,html.v3 #pBeta,html.v3 #pAlpha,html.v3 #pCap{height:220px}
+html.v3 #pDist,html.v3 #pTrades,html.v3 #pCoh{height:260px}
+html.v3 main#view .grid:has(> .card > .table-wrap > table.t):has(> .card > p.note){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+html.v3 main#view .grid:has(> .card > .table-wrap > table.t):has(> .card > p.note) table.t{display:block}
+html.v3 main#view .grid:has(> .card > .table-wrap > table.t):has(> .card > p.note) table.t tbody{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;column-gap:var(--sp-10)}
+html.v3 main#view .grid:has(> .card > .table-wrap > table.t):has(> .card > p.note) table.t tr{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-4);border-bottom:1px solid var(--rule)}
+html.v3 main#view .grid:has(> .card > .table-wrap > table.t):has(> .card > p.note) table.t td{border-bottom:0;padding:12px 0}
+html.v3 main#view .grid:has(> .card > .table-wrap > table.t):has(> .card > p.note) p.note,html.v3 main#view .card:has(> .attr-top) > .note,html.v3 main#view .card:has(> #mChart) > .note{max-width:72ch;font-size:var(--fs-sm);line-height:1.6}
+
+/* PERFORMANCE › ATTRIBUTION. One card, drawn by drawAttribution(). The period buttons sit in the card's head
+   instead of a row of their own; the five effects are one ruled strip, not five boxes inside a card. */
+html.v3 main#view .card:has(> .attr-top){position:relative}
+html.v3 main#view .card:has(> .attr-top) > .attr-top{position:absolute;top:var(--sp-5);right:var(--sp-6);margin:0}
+html.v3 main#view .card:has(> .attr-top) > .card-h{padding-right:300px}
+html.v3 main#view .card:has(> .attr-top) > .attr-head{font-size:var(--fs-lg);margin:var(--sp-2) 0 var(--sp-4)}
+html.v3 main#view .card:has(> .attr-top) > .attr-bridge,html.v3 main#view .card:has(> #mChart) > .kvs{gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin:0 0 var(--sp-5)}
+html.v3 main#view .card:has(> .attr-top) > .attr-bridge > div,html.v3 main#view .card:has(> #mChart) > .kvs > .kv{border:0;border-left:1px solid var(--rule);border-radius:0;background:none;padding:var(--sp-4) var(--sp-5)}
+html.v3 main#view .card:has(> .attr-top) > .attr-bridge > div:first-child,html.v3 main#view .card:has(> #mChart) > .kvs > .kv:first-child{border-left:0;padding-left:0}
+html.v3 main#view .card:has(> .attr-top) > .attr-bridge .v{font-size:var(--fs-xl);font-weight:600;letter-spacing:-.02em;margin:4px 0}
+html.v3 main#view .card:has(> .attr-top) > .attr-names{margin-top:var(--sp-4)}
+
+/* PERFORMANCE › MODELS. One card, drawn by modelsCard(). The line sits beside the table it is read against;
+   the model's figures are one ruled strip. */
+html.v3 main#view .card:has(> #mChart){display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:var(--sp-8);align-items:start}
+html.v3 main#view .card:has(> #mChart) > *{grid-column:1 / -1}
+html.v3 main#view .card:has(> #mChart) > #mChart{grid-column:1;height:440px}
+html.v3 main#view .card:has(> #mChart) > .table-wrap{grid-column:2}
+html.v3 main#view .card:has(> #mChart) > .kvs > .kv b{font-size:var(--fs-lg);font-weight:600;margin-top:4px}
+
+/* PERFORMANCE › TRADES AND INCOME. The page gives the benchmark table (ten columns) a row to itself, today's
+   movers the next, income the third. On a wide screen the draft puts the movers, stacked (up, then down), in the
+   third of the row the benchmark table does not need. Placed from the box that holds the three. */
+html.v3 main#view div:has(> .card > #anScatter){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--sp-6)}
+html.v3 main#view div:has(> .card > #anScatter) > *{grid-column:1 / -1}
+html.v3 main#view div:has(> .card > #anScatter) > div[style*="margin-top"]{margin-top:var(--sp-6)!important}
+html.v3 main#view div:has(> .card > #anScatter) > .card:has(> #anScatter){grid-column:1 / span 2}
+html.v3 main#view div:has(> .card > #anScatter) > div:has(> .card > .grid){grid-column:3;display:grid;margin-top:0!important}
+html.v3 main#view div:has(> .card > #anScatter) > div:has(> .card > .grid) .grid{grid-template-columns:minmax(0,1fr);gap:var(--sp-5)}
+
+/* HOLDINGS › POSITIONS. holdings() writes the search on a row of its own above the filters; here the two share
+   one row (filters left, search right), and the positions table is a denser table: it is the page. */
+html.v3 main#view div:has(> .filters > .fsel > #hAct){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--sp-4);align-items:center}
+html.v3 main#view div:has(> .filters > .fsel > #hAct) > *{grid-column:1 / -1}
+html.v3 main#view div:has(> .filters > .fsel > #hAct) > .filters{grid-column:1;grid-row:1;margin:var(--sp-5) 0 var(--sp-4)!important}
+html.v3 main#view div:has(> .filters > .fsel > #hAct) > .pagehead{grid-column:2;grid-row:1;margin:var(--sp-5) 0 var(--sp-4)}
+html.v3 main#view div:has(> .filters > .fsel > #hAct) > .card{margin-top:0!important}
+html.v3 main#view div:has(> .filters > .fsel > #hAct) #ht td{padding-top:var(--sp-2);padding-bottom:var(--sp-2)}
+
+/* HOLDINGS › THROUGH TIME. The turnover chart is as tall as its chart, not as tall as the trade log beside it. */
+html.v3 main#view .grid:has(> .card > #hTurn){align-items:start}
+
+/* HOLDINGS › AGAINST THE MODEL. Two cards that answer one question: how far the book is from the list (left),
+   and which names make the distance (right). The page stacks them; on a wide screen they sit side by side.
+   ⚠ distanceCard() is also on Home, so the anchor is the box that holds it AND the off-list table. */
+@media (min-width:1441px){
+  html.v3 main#view div:has(> .card > .note[data-nofold]):has(> div > div > .card){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:var(--sp-6);align-items:start}
+  html.v3 main#view div:has(> .card > .note[data-nofold]):has(> div > div > .card) > *{grid-column:1 / -1}
+  html.v3 main#view div:has(> .card > .note[data-nofold]):has(> div > div > .card) > .card{grid-column:1}
+  html.v3 main#view div:has(> .card > .note[data-nofold]):has(> div > div > .card) > div:not([class]){grid-column:2;margin-top:0!important}
+  html.v3 main#view div:has(> .card > .note[data-nofold]):has(> div > div > .card) > div:not([class]) > div{margin-top:0!important}
+}
+
+/* RISK, every view: a card's figures are one ruled strip in one row, not boxes that wrap three and one.
+   Every Risk figure row sits under the box riskAll() fills, which is the only box holding the fragility chart. */
+html.v3 main#view div:has(> .grid > .card > #mfiHist) .kvs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin:0 0 var(--sp-4)}
+html.v3 main#view div:has(> .grid > .card > #mfiHist) .kvs:has(+ .kvs){margin-bottom:0}
+html.v3 main#view div:has(> .grid > .card > #mfiHist) .kvs + .kvs{border-top:0;margin-top:0!important}
+html.v3 main#view div:has(> .grid > .card > #mfiHist) .kvs > .kv{border:0;border-left:1px solid var(--rule);border-radius:0;background:none;padding:var(--sp-3) var(--sp-4);justify-content:space-between}
+html.v3 main#view div:has(> .grid > .card > #mfiHist) .kvs > .kv:first-child{border-left:0;padding-left:0}
+html.v3 main#view div:has(> .grid > .card > #mfiHist) .kvs > .kv b{font-size:var(--fs-lg);font-weight:600}
+
+/* RISK › REGIME AND BRAKE. The page ends this view with the brake against the book's exposure; that card is the
+   one that says whether anything is owed, so here it is drawn first. `order` only: it is still written last.
+   The per-holding sizing table is a denser table. */
+html.v3 main#view > div:has(> div > .grid > .card > #mfiHist){display:flex;flex-direction:column}
+html.v3 main#view > div:has(> div > .grid > .card > #mfiHist) > div:has(> .card > .note[data-nofold]){order:-1}
+html.v3 main#view > div:has(> div > .grid > .card > #mfiHist) > div:has(> .card > .note[data-nofold]) > .pagehead{margin-top:var(--sp-5)}
+html.v3 main#view > div:has(> div > .grid > .card > #mfiHist) > div > .card:has(> .note[data-nofold]) > .card-h + div:not(.gap){gap:var(--sp-4) var(--sp-8)!important}
+html.v3 main#view div:has(> .grid > .card > #mfiHist) > .grid + div > .card .tbl td{padding-top:var(--sp-2);padding-bottom:var(--sp-2)}
+@media (min-width:1441px){
+  /* inside the brake card: the four figures and the gap on the left, what the brake asks of each model on the right */
+  html.v3 main#view > div:has(> div > .grid > .card > #mfiHist) > div > .card:has(> .note[data-nofold]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--sp-10)}
+  html.v3 main#view > div:has(> div > .grid > .card > #mfiHist) > div > .card:has(> .note[data-nofold]) > *{grid-column:1 / -1}
+  html.v3 main#view > div:has(> div > .grid > .card > #mfiHist) > div > .card:has(> .note[data-nofold]) > .card-h + div:not(.gap){grid-column:1;grid-row:2}
+  html.v3 main#view > div:has(> div > .grid > .card > #mfiHist) > div > .card:has(> .note[data-nofold]) > .card-h + div:not(.gap) + div:not(.gap){grid-column:1;grid-row:3}
+  html.v3 main#view > div:has(> div > .grid > .card > #mfiHist) > div > .card:has(> .note[data-nofold]) > h4{grid-column:2;grid-row:2;align-self:end;margin-top:0!important}
+  html.v3 main#view > div:has(> div > .grid > .card > #mfiHist) > div > .card:has(> .note[data-nofold]) > .table-wrap{grid-column:2;grid-row:3}
+  html.v3 main#view > div:has(> div > .grid > .card > #mfiHist) > div > .card:has(> .note[data-nofold]) > .table-wrap th{white-space:normal}
+}
+
+/* RISK › LIMITS AND STRESS. The two lists are ruled rows, not bullets. The chart gets the wider half. On a wide
+   screen the four stress tables are one block: three across, the short one (correlation in stress) under the
+   first two, so no card is a third table and two thirds empty. */
+/* ⚠ A box laid out as a grid is anchored on its view being SHOWN (`.grid:not([data-vhide])`). A folded view's box
+   still stands in the page, and as a grid it holds its wrappers' margins open: 16px of nothing above the next view. */
+html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) ul.list{list-style:none;margin:0 0 var(--sp-3);padding:0}
+html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) ul.list li{padding:var(--sp-1) 0;border-bottom:1px solid var(--rule);font-size:var(--fs-md);line-height:1.5}
+html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) > .grid[style]{margin-top:var(--sp-6)!important}
+html.v3 main#view .grid:has(> .card > #rkRc){grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+@media (min-width:1560px){
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--sp-6);grid-auto-flow:row dense}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) > *{grid-column:1 / -1}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) > .pagehead{margin-top:var(--sp-2)!important}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) > .grid[style]:not([data-vhide]){display:contents}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) > .grid[style] > .card{grid-column:span 4;margin-top:var(--sp-6)}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) > .grid[style] ~ .grid[style] > .card:first-child{grid-column:span 8}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) > .grid[style] ~ .grid[style] > .card:last-child{grid-row:span 2}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) > .grid[style] .tbl th:not(:first-child),html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) > .grid[style] .tbl td:not(:first-child){padding-left:var(--sp-2)}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) > .grid[style] .tbl th:not(:last-child),html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #rkRc) > .grid[style] .tbl td:not(:last-child){padding-right:var(--sp-2)}
+}
+
+/* RISK › FACTORS. The page puts the fingerprint beside two stacked charts and the averages under all three, which
+   leaves a fifth of the fingerprint's card empty. Here the averages sit under the fingerprint, in the same column. */
+html.v3 #fRadar{height:320px!important} html.v3 #fSec{height:290px!important} html.v3 #rkRc{height:380px} html.v3 #anGeo{height:220px}
+@media (min-width:1181px){
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #fHeat){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:var(--sp-6)}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #fHeat) > *{grid-column:1 / -1}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #fHeat) > .pagehead{margin-top:var(--sp-2)!important}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #fHeat) > .grid:not([data-vhide]){display:contents}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #fHeat) > .grid > .card{grid-column:1}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #fHeat) > .grid > .grid{grid-column:2;grid-row:span 2;gap:var(--sp-6)!important}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #fHeat) > div:has(> .card:not([data-vhide]) > .mtab){grid-column:1;margin-top:var(--sp-6)!important}
+}
+
+/* RISK › VOLATILITY AND DURATION. The page pairs the volatility card (a chart and a row for every holding) with
+   geography (one bar), so geography is a card the height of the table with nothing in it. Here geography keeps its
+   own height at every width, and on a wide screen valuation duration stands beside the volatility table with
+   geography under that table (the two columns then end within a card's head of each other). */
+html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #anVol) > .grid{align-items:start}
+html.v3 main#view .card:has(> #anVol) .tbl td{padding-top:var(--sp-2);padding-bottom:var(--sp-2)}
+@media (min-width:1441px){
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #anVol){display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:var(--sp-6);align-items:start}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #anVol) > *{grid-column:1 / -1}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #anVol) > .pagehead{margin-top:var(--sp-2)!important}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #anVol) > .grid:not([data-vhide]){display:contents}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #anVol) > .grid > .card:has(> #anVol){grid-column:1;grid-row:2}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #anVol) > .grid > .card:not(:has(> #anVol)){grid-column:1;grid-row:3;margin-top:var(--sp-6)}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #anVol) > div:not([class]){grid-column:2;grid-row:2 / span 2;margin-top:0!important}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #anVol) > div:not([class]) .grid{grid-template-columns:minmax(0,1fr)}
+}
+
+/* The page's own trade-log row stacks when its table does not fit (.fitrow, live since 2026-12-29); the draft's
+   cells are wider, so it says what the row needs here. */
+html.v3 .fit-log{--fit:400px}
+/* HOLDINGS and RISK in a narrower window (1280 wide is the test). Three tables were wider than their cards there:
+   the positions table (nine columns), the trade log (in two thirds of a row) and the volatility table (seven
+   columns in half a row). The first and third get narrower cells and the third the wider half; the trade log
+   gets the row from the page's own .fitrow. */
+@media (max-width:1440px){
+  html.v3 main#view div:has(> .filters > .fsel > #hAct) #ht th,html.v3 main#view div:has(> .filters > .fsel > #hAct) #ht td{padding-left:var(--sp-2);padding-right:var(--sp-2)}
+  html.v3 main#view .grid:has(> .card > #anVol){display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+  html.v3 main#view .card:has(> #anVol) .tbl th:not(:first-child),html.v3 main#view .card:has(> #anVol) .tbl td:not(:first-child){padding-left:var(--sp-2)}
+  html.v3 main#view .card:has(> #anVol) .tbl th:not(:last-child),html.v3 main#view .card:has(> #anVol) .tbl td:not(:last-child){padding-right:var(--sp-2)}
+}
+@media (max-width:1180px){
+  html.v3 main#view .grid:has(> .card > #anVol),html.v3 main#view .grid:has(> .card > #rkRc){display:grid;grid-template-columns:minmax(0,1fr)}
+}
+
+/* ── 3 · chrome: the layer that floats ──────────────────────────────────────────────────────── */
+/* ONE MATERIAL. Glass is used where something floats over content that moves under it, and nowhere else. */
+html.v3 .v-rail,html.v3 .v-band,html.v3 .lwcmenu,html.v3 .bellpanel,html.v3 .menupanel,html.v3 dialog.v-pal,html.v3 .v-tip,html.v3 .z-tip{
+  background:var(--glass);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.7);backdrop-filter:blur(var(--blur)) saturate(1.7);border:0;box-shadow:var(--glass-shadow)}
+html.v3 .lwcmenu,html.v3 .bellpanel,html.v3 .menupanel,html.v3 dialog.v-pal,html.v3 .v-tip,html.v3 .z-tip{background:var(--glass-strong)}   /* text sits on these: a heavier material */
+
+html.v3 #app{grid-template-columns:calc(var(--rail-w) + var(--inset)) minmax(0,1fr)}
+html.v3 .v-rail{top:var(--inset);height:calc(100vh - 2 * var(--inset));margin:var(--inset) 0 var(--inset) var(--inset);border-radius:var(--r-xl);padding:16px 12px 12px;background:var(--rail-bg);color:var(--rail-ink)}
+html.v3 .v-brand{padding:4px 12px 16px;gap:12px} html.v3 .v-brand img{height:28px;filter:var(--mark-filter)}
+html.v3 .v-brand b{font-size:var(--fs-base);font-weight:600} html.v3 .v-brand span{color:var(--rail-dim)}
+html.v3 .v-grp{padding:20px 12px 8px;color:var(--rail-dim)}
+html.v3 .v-rail a.v-item{height:34px;padding:0 12px;border-radius:var(--r-sm);color:var(--rail-item);gap:12px;transition:background var(--dur) var(--ease),color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+html.v3 .v-rail a.v-item:hover{background:var(--rail-hover);color:var(--rail-ink)}
+html.v3 .v-rail a.v-item[aria-current="page"]{background:var(--rail-sel);color:var(--rail-ink);box-shadow:var(--press);font-weight:600}
+html.v3 .v-rail a.v-item[aria-current="page"] svg{color:var(--rail-sel-ink);opacity:1}
+html.v3[data-rail="oxblood"] .v-rail a.v-item[aria-current="page"]{box-shadow:none}
+html.v3 .v-foot{border-top:1px solid var(--rail-line);padding:12px 12px 0;gap:8px}
+html.v3 .v-foot button{color:var(--rail-item);white-space:nowrap}
+html.v3 .v-footrow{flex-wrap:wrap;gap:8px 16px}
+html.v3 .v-foot #pipestate span{border-radius:var(--r-pill);padding:4px 12px;box-shadow:var(--press)}
+html.v3 .z-draft{display:block;font:400 var(--fs-sm)/1.4 var(--font);color:var(--rail-dim)}
+html.v3 .z-draft b{font-weight:600;color:var(--rail-item);margin-right:8px}
+
+/* the returns band: a floating bar the page scrolls beneath */
+html.v3 .v-band{top:var(--inset);height:var(--band-box);margin:var(--inset) var(--gutter) 0;border-radius:var(--r-xl);padding:0 12px 0 8px;gap:2px}
+html.v3 a.v-cell{border-left:0;border-radius:var(--r-sm);margin:8px 2px;padding:0 12px;gap:1px;justify-content:center;position:relative;transition:background var(--dur) var(--ease)}
+html.v3 a.v-cell + a.v-cell::before{content:"";position:absolute;left:-2px;top:22%;bottom:22%;width:1px;background:var(--glass-line)}
+html.v3 a.v-cell:hover{background:var(--rail-hover)}
+html.v3 .v-cell .v-v{font-size:17px;line-height:1.25} html.v3 .v-cell.v-today .v-v{font-size:21px;line-height:1.15}
+html.v3 .v-tools{border-left:0;padding-left:8px;gap:8px}
+html.v3 .v-search{height:34px;border:0;border-radius:var(--r-pill);background:var(--rail-hover);padding:0 12px 0 16px;min-width:176px;transition:background var(--dur) var(--ease)}
+html.v3 .v-search:hover{background:var(--glass-line)} html.v3 .v-search kbd{box-shadow:none;background:none;border:0}
+html.v3 .v-tools .bellbtn{width:34px;height:34px;border-radius:var(--r-pill);box-shadow:none;background:none}
+html.v3 .ovbar{top:var(--band-h)}
+
+/* the page head: a larger title, the sub-views as one pill row */
+html.v3 .v-head{padding:var(--sp-8) var(--gutter) 0;max-width:1520px}
+html.v3 .v-head h1{font-size:var(--fs-3xl);font-weight:600;line-height:1.15;max-width:34ch;text-wrap:balance}
+html.v3 .v-meta{font-size:var(--fs-md);line-height:1.5}
+html.v3 .v-tabs{display:inline-flex;max-width:100%;border-bottom:0;margin:var(--sp-5) 0 0;padding:4px;gap:2px;background:var(--sunken);border-radius:var(--r-pill)}
+html.v3 .v-tabs button{height:32px;padding:0 16px;border:0;margin:0;border-radius:var(--r-pill);font:500 var(--fs-md) var(--font);color:var(--ink2);transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+html.v3 .v-tabs button:hover{color:var(--ink)}
+html.v3 .v-tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--press)}
+
+/* the name drawer: a sheet that floats, over a page that falls back out of focus */
+html.v3 .scrim{background:var(--scrim);-webkit-backdrop-filter:blur(7px) saturate(1.2);backdrop-filter:blur(7px) saturate(1.2)}
+html.v3 .drawer{top:var(--inset);right:var(--inset);bottom:var(--inset);border:0;border-radius:var(--r-xl);box-shadow:var(--e3);background:var(--surface)}
+html.v3 .drawer .x{border:0;border-radius:var(--r-pill);background:var(--sunken);transition:background var(--dur) var(--ease)} html.v3 .drawer .x:hover{background:var(--rule)}
+
+/* menus, the palette, tooltips, the toast */
+html.v3 .lwcmenu,html.v3 .bellpanel,html.v3 .menupanel{border-radius:16px;padding:8px}
+html.v3 .bp-row,html.v3 .lwcitem{border-radius:var(--r-sm)}
+html.v3 dialog.v-pal{border-radius:20px;box-shadow:var(--e3),var(--glass-shadow);width:min(600px,92vw)}
+html.v3 dialog.v-pal::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+html.v3 dialog.v-pal input{height:56px;padding:0 20px;border-bottom:1px solid var(--glass-line)}
+html.v3 .v-res{padding:8px} html.v3 .v-res a{padding:12px;border-radius:var(--r-sm)}
+html.v3 .v-tip,html.v3 .z-tip{border-radius:14px;padding:12px;font-size:var(--fs-sm);color:var(--ink);min-width:168px}
+html.v3 .z-tip{font-family:var(--font);font-variant-numeric:tabular-nums;line-height:1.5}
+html.v3 .v-tip .v-r{gap:20px;line-height:1.7}
+html.v3 .v-toast{background:var(--toast);color:var(--toast-ink);-webkit-backdrop-filter:blur(var(--blur-sm));backdrop-filter:blur(var(--blur-sm));border-radius:var(--r-pill);padding:12px 20px;transition:opacity var(--dur) var(--ease)}
+
+/* sign-in */
+html.v3 .gate-hero{background:var(--glass-strong);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.7);backdrop-filter:blur(var(--blur)) saturate(1.7);border:0;box-shadow:var(--e3),var(--glass-shadow);border-radius:28px}
+
+/* ── when glass must not be glass ───────────────────────────────────────────────────────────── */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html.v3 .v-rail,html.v3 .v-band,html.v3 .lwcmenu,html.v3 .bellpanel,html.v3 .menupanel,html.v3 dialog.v-pal,html.v3 .v-tip,html.v3 .z-tip,html.v3 .gate-hero{background:var(--glass-solid)}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  html.v3 .v-rail,html.v3 .v-band,html.v3 .lwcmenu,html.v3 .bellpanel,html.v3 .menupanel,html.v3 dialog.v-pal,html.v3 .v-tip,html.v3 .z-tip,html.v3 .gate-hero{background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px var(--rule2)}
+  html.v3 .scrim,html.v3 dialog.v-pal::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+  html.v3 body{background:var(--ground)}
+}
+@media (prefers-reduced-motion:reduce){ html.v3 *{transition:none!important} html.v3 .fbtn:active,html.v3 .btn:active,html.v3 a.v-go:active{transform:none} }
+
+/* ── narrower windows: the same breakpoints v2 has ──────────────────────────────────────────── */
+/* a laptop's width: the returns bar keeps every figure and its gap to SPY, with the short period names */
+@media (max-width:1440px){ html.v3 main#view .grid:has(> .card > #pCum) > .card{grid-column:span 6}
+  html.v3 main#view .card:has(> #mChart){grid-template-columns:minmax(0,1fr)} html.v3 main#view .card:has(> #mChart) > #mChart{grid-column:1;height:340px} html.v3 main#view .card:has(> #mChart) > .table-wrap{grid-column:1}
+  html.v3 main#view div:has(> .card > #anScatter) > .card:has(> #anScatter),html.v3 main#view div:has(> .card > #anScatter) > div:has(> .card > .grid){grid-column:1 / -1} html.v3 main#view div:has(> .card > #anScatter) > div:has(> .card > .grid){margin-top:var(--sp-6)!important} html.v3 main#view div:has(> .card > #anScatter) > div:has(> .card > .grid) .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.v3 a.v-cell{padding:0 8px;margin:8px 0} html.v3 .v-long{display:none} html.v3 .v-short{display:inline}
+  html.v3 .v-cell .v-v{font-size:16px} html.v3 .v-cell.v-today .v-v{font-size:18px} html.v3 .v-cell.v-today .v-v small{font-size:12px;margin-left:4px}
+  /* the quad mix's key wraps to a second line here: the box grows so no quad is cut off */
+  html.v3 main#view div:has(> .kpis):has(#ovQuad) #ovQuad{height:104px} }
+@media (max-width:1180px){ html.v3 .z-home{grid-template-columns:minmax(0,1fr)}
+  html.v3 main#view .grid:has(> .card > #pCum) > .card{grid-column:1 / -1} html.v3 main#view .grid:has(> .card > .table-wrap > table.t):has(> .card > p.note),html.v3 main#view .card:has(> #mChart){grid-template-columns:minmax(0,1fr)} html.v3 main#view .card:has(> #mChart) > #mChart,html.v3 main#view .card:has(> #mChart) > .table-wrap{grid-column:1}
+  html.v3 main#view .grid:has(> .card > .table-wrap > table.t):has(> .card > p.note) table.t tbody{display:block} html.v3 main#view .card:has(> .attr-top) > .attr-top{position:static;margin:0 0 var(--sp-3)} html.v3 main#view .card:has(> .attr-top) > .card-h{padding-right:0}
+  html.v3 main#view div:has(> .kpis):has(#ovQuad) .card:has(> #ovCum),html.v3 main#view div:has(> .kpis):has(#ovQuad) .card:has(> #ovER),html.v3 main#view div:has(> .kpis):has(#ovQuad) .card:has(> #ovTree),html.v3 main#view div:has(> .kpis):has(#ovQuad) .card:has(> #ovPL){grid-column:1 / -1}
+  html.v3 main#view div:has(> .kpis):has(#ovQuad) .card:has(> #ovQuad){display:block} html.v3 main#view div:has(> .kpis):has(#ovQuad) #ovQuad{height:236px} }
+@media (max-width:1180px){ html.v3{--gutter:20px} html.v3 a.v-cell{padding:0 8px} html.v3 .v-cell.v-today .v-v{font-size:17px} html.v3 .v-head h1{font-size:var(--fs-2xl)} }
+@media (max-width:860px){
+  html.v3 #app{grid-template-columns:minmax(0,1fr)}
+  html.v3 .v-rail{position:static;height:auto;margin:var(--inset);padding:8px 12px}
+  html.v3 .v-band{position:static;height:auto;margin:0 var(--inset);padding:8px}
+  html.v3 a.v-cell + a.v-cell::before{display:none}
+  html.v3 .drawer{top:0;right:0;bottom:0;border-radius:0}
+  html.v3{--gutter:14px}
+}
+</style>
+<script>try{document.documentElement.dataset.rail=localStorage.getItem("v3rail")||"glass"}catch(e){document.documentElement.dataset.rail="glass"}</script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("v2theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -1031,7 +1519,7 @@ html.v2[data-theme="light"]{--q1:#1b77aa}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-29 21:18 · c886bf4</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-29 21:31 · 886d677</div>
   </div>
 </section>
 
@@ -1044,9 +1532,9 @@ html.v2[data-theme="light"]{--q1:#1b77aa}
     <div class="v-foot">
       <div id="pipestate"></div>
       <div id="asof"></div>
-      <div class="v-stamp" title="page build">2026-12-29 21:18 · c886bf4</div>
+      <div class="v-stamp" title="page build">2026-12-29 21:31 · 886d677</div>
       <div class="v-footrow"><button type="button" id="vtheme">Dark theme</button><button type="button" id="lock" title="Sign out">Sign out</button></div>
-      <a class="v-prev" href="v1.html" title="The site as it was before 2026-12-21, kept as a fallback">Previous design</a>
+      
     </div>
   </aside>
   <div class="v-main">
@@ -3547,7 +4035,7 @@ function alignServer(bars, rows, dkey, vkey, filter){
   });
 }
 
-const _lwcTheme = () => ({
+const _lwcThemeLegacy = () => ({
   layout: {background: {color: "transparent"}, textColor: C.muted, attributionLogo: true,
            fontFamily: "Inter, system-ui, sans-serif"},
   grid: {vertLines: {color: C.line}, horzLines: {color: C.line}},
@@ -12251,6 +12739,287 @@ function v2Init(){
 }
 /* for scripts/site/verify.py --v2: every route's source, to be rendered headlessly */
 globalThis.__v2 = {views: () => Object.fromEntries(Object.entries(V2_ROUTES).map(([k, r]) => [k, r.src])), routes: V2_ROUTES, alias: V2_ALIAS};
+
+/* ═══ V3 · A DRAFT OF THE NEXT DESIGN ═══════════════════════════════════════════════════════════════
+   scripts/site_v3/build_v3.py appends this after scripts/site_v2/shell.js. NOT PUBLISHED: the build refuses
+   every path under site/ and has no publish switch.
+
+   It draws nothing new and reads no data. It changes HOW three kinds of chart are drawn:
+     1 · every ECharts chart (the page's mk(), sparkline() and any direct echarts.init) passes through
+         v3Chart(), ONE theme: quiet rules, labelled dates, a legend whose swatch is the line's own colour,
+         a fill made from the line's own colour, a glass tooltip. A part-of-a-whole pie becomes one stacked bar
+         with its key beneath it (same values, same order, same colours).
+     2 · the price chart (Lightweight Charts) gets the same rules and face through _lwcTheme().
+     3 · the returns line on Home (v2Line) is redrawn with a faded fill and a value at the end of each line.
+   And it lays Home out again (v3Home, in place of v2Home) from the same cards the page already draws.
+   Performance's summary is laid out again in v3.css alone: the page's own overview() draws it.
+   ⚠ No number changes: a value, a series, an order or a colour's meaning is never touched here.
+   ⚠ It must not read or write the database (build_v3.py refuses a build if it does). */
+const V3 = {t: null, rm: typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches};
+const V3_MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const V3_FACE = "Hanken Grotesk, system-ui, sans-serif";
+function v3T(){ if(V3.t) return V3.t; const g = (n, d) => (typeof _tok === "function" ? _tok(n, d) : d);
+  return (V3.t = {ink:g("--ink","#1b1516"), ink2:g("--ink2","#51474a"), ink3:g("--ink3","#746969"), surface:g("--surface","#fff"), hover:g("--hover","#f6f3f0"),
+    rule:g("--rule","#ece7e2"), rule2:g("--rule2","#d9d1cb"), grid:g("--grid-line","rgba(27,21,22,.07)"), glass:g("--glass-strong","rgba(255,255,255,.8)"),
+    shadow:g("--glass-shadow","0 10px 30px -14px rgba(43,23,27,.22)"), fade:+g("--plot-fade",".16") || .16,
+    series:[g("--s1","#a23a4c"), g("--s2","#1f7fb5"), g("--s3","#c47a1a"), g("--s4","#008f7a"), g("--s-bench","#948c8a")]}); }
+
+/* a colour as [r,g,b]; null when it is not one this can read (a gradient object, a function, a named colour) */
+function v3Rgb(c){ if(typeof c !== "string") return null; const k = c.trim().toLowerCase(); let m;
+  if((m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(k))){ const h = m[1].length === 3 ? m[1].replace(/./g, x => x + x) : m[1];
+    return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)]; }
+  if((m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec(k))) return [+m[1], +m[2], +m[3]];
+  return null; }
+function v3A(c, a){ const r = v3Rgb(c); return r ? `rgba(${r[0]},${r[1]},${r[2]},${a})` : null; }
+/* the text colour that reads on a fill: ink on a light fill, white on a dark one */
+function v3On(c){ const r = v3Rgb(c); if(!r) return null; const l = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+  return (.2126 * l(r[0]) + .7152 * l(r[1]) + .0722 * l(r[2])) > .36 ? "#1b1516" : "#ffffff"; }
+const v3Each = (x, f) => Array.isArray(x) ? x.map(f) : x && typeof x === "object" ? f(x, 0) : x;
+
+/* A DATE AXIS SAYS MONTHS. The modules print every nth stored date cut to "26-01", which repeats a month several
+   times. A category axis whose values are ISO dates is labelled at the first session of a month (the year on
+   January and on the first label), or by day when it spans under four months. Display only. */
+function v3Dates(ax){ const d = ax && ax.data; if(!ax || ax.type !== "category" || !Array.isArray(d) || d.length < 8) return;
+  const iso = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v); if(!iso(d[0]) || !iso(d[d.length - 1])) return;
+  const show = new Set(), firsts = []; let last = "";
+  d.forEach((v, i) => { if(!iso(v)) return; const m = v.slice(0, 7); if(m !== last){ if(i > 0) firsts.push(i); last = m; } });
+  let byMonth = firsts.length >= 3;
+  if(byMonth){ const step = Math.ceil(firsts.length / 8); firsts.forEach((i, k) => { if(k % step === 0) show.add(i); }); }
+  else { const step = Math.max(1, Math.ceil(d.length / 6)); for(let i = Math.floor(step / 2); i < d.length; i += step) show.add(i); }
+  const first = Math.min(...show);
+  ax.axisLabel = Object.assign({}, ax.axisLabel, {interval:i => show.has(i), hideOverlap:true,
+    formatter:(v, i) => { if(!iso(v)) return v; const m = V3_MON[+v.slice(5, 7) - 1];
+      return byMonth ? (v.slice(5, 7) === "01" || d.indexOf(v) === first ? `${m} ’${v.slice(2, 4)}` : m) : `${m} ${+v.slice(8, 10)}`; }}); }
+
+function v3Axis(ax){ if(!ax || ax.show === false) return ax; const T = v3T();
+  const cat = ax.type === "category" || ax.type === "time";
+  ax.axisLine = Object.assign({}, ax.axisLine, {show:false});
+  ax.axisTick = Object.assign({}, ax.axisTick, {show:false});
+  ax.axisLabel = Object.assign({margin:10}, ax.axisLabel, {color:T.ink3, fontSize:11.5, fontFamily:V3_FACE});
+  if(cat) ax.splitLine = Object.assign({show:false}, ax.splitLine, {lineStyle:{color:T.grid, width:1}});
+  else { ax.splitLine = Object.assign({}, ax.splitLine, {lineStyle:{color:T.grid, width:1}}); if(ax.splitNumber == null) ax.splitNumber = 4; }
+  if(ax.nameTextStyle || ax.name) ax.nameTextStyle = Object.assign({}, ax.nameTextStyle, {color:T.ink3, fontSize:11.5, fontFamily:V3_FACE});
+  v3Dates(ax); return ax; }
+
+/* PARTS OF A WHOLE: one stacked bar and its key, in place of a ring with labels on leader lines. */
+function v3Whole(o, dom){ const S = Array.isArray(o.series) ? o.series : o.series ? [o.series] : [];
+  if(S.length !== 1 || !S[0] || S[0].type !== "pie") return; const T = v3T(), p = S[0];
+  const data = (p.data || []).filter(d => d && typeof d === "object" && d.value != null && isFinite(+d.value)), tot = data.reduce((a, d) => a + (+d.value), 0);
+  if(!data.length || !(tot > 0)) return;
+  const share = d => (+d.value) / tot, pc = d => (share(d) * 100).toFixed(share(d) < .0995 ? 1 : 0) + "%", by = {}; data.forEach(d => by[d.name] = d);
+  const wide = !!dom && dom.clientWidth >= 640 && dom.clientHeight <= 140;
+  o.grid = wide ? {left:0, right:0, top:2, height:30} : {left:6, right:6, top:14, height:34};
+  o.xAxis = {type:"value", show:false, min:0, max:tot}; o.yAxis = {type:"category", show:false, data:[""]};
+  o.series = data.map((d, i) => { const col = (d.itemStyle && d.itemStyle.color) || T.series[i % T.series.length], on = v3On(col);
+    return {type:"bar", stack:"whole", name:d.name, data:[+d.value], barWidth:34, cursor:"default", emphasis:{disabled:true},
+      itemStyle:{color:col, borderColor:T.surface, borderWidth:2, borderRadius:6},
+      label:{show:!!on && share(d) >= .08, position:"inside", color:on || T.ink, fontSize:12, fontWeight:600, fontFamily:V3_FACE, formatter:() => Math.round(share(d) * 100) + "%"}}; });
+  const key = {n:{color:T.ink2, fontSize:12.5, fontFamily:V3_FACE}, v:{color:T.ink, fontSize:12.5, fontWeight:600, fontFamily:V3_FACE}};
+  o.legend = wide
+    ? {orient:"horizontal", left:0, top:48, itemGap:28, itemWidth:10, itemHeight:10, icon:"roundRect", selectedMode:false,
+       formatter:n => `{n|${n}}  {v|${by[n] ? pc(by[n]) : ""}}`, textStyle:{color:T.ink2, fontFamily:V3_FACE, rich:key}}
+    : {orient:"vertical", left:6, top:72, bottom:6, itemGap:13, itemWidth:10, itemHeight:10, icon:"roundRect", selectedMode:false,
+       formatter:n => `{n|${n}}{v|${by[n] ? pc(by[n]) : ""}}`,
+       textStyle:{color:T.ink2, fontFamily:V3_FACE, rich:{n:Object.assign({width:190}, key.n), v:Object.assign({width:44, align:"right"}, key.v)}}};
+  const tip = o.tooltip = Object.assign({}, o.tooltip, {trigger:"item"}), f = tip.formatter;       // the page's own formatter still speaks of a slice
+  if(typeof f === "function") tip.formatter = q => f(Object.assign({}, q, {name:q.seriesName, percent:(+q.value) / tot * 100, data:by[q.seriesName] || {name:q.seriesName, value:q.value}}));
+  o.__v3whole = true; }
+
+function v3Series(s){ if(!s || typeof s !== "object") return s; const T = v3T(); let col2 = null;
+  if(s.type === "line"){
+    const col = s.lineStyle && typeof s.lineStyle.color === "string" ? s.lineStyle.color : s.itemStyle && typeof s.itemStyle.color === "string" ? s.itemStyle.color : null;
+    const w = s.lineStyle && s.lineStyle.width;
+    const bench = col && col.toLowerCase() === String(T.ink2).toLowerCase();
+    s.lineStyle = Object.assign({}, s.lineStyle, {cap:"round", join:"round", width:w == null ? 2 : w >= 2 ? 2.25 : w >= 1 ? 1.5 : w});
+    if(s.lineStyle.type === "dashed") s.lineStyle.type = [5, 4];
+    if(bench) s.lineStyle.color = T.series[4];
+    if(col){ if(bench) col2 = T.series[4]; s.itemStyle = Object.assign({borderColor:T.surface, borderWidth:2}, s.itemStyle, {color:col2 || col});       // the legend's swatch and the tooltip's dot are the line's colour
+      if(s.symbol == null || s.symbol === "none"){ s.symbol = "circle"; s.showSymbol = false; s.symbolSize = 8; }
+      if(s.areaStyle){ const a = v3A(col2 || col, T.fade), z = v3A(col2 || col, 0);
+        if(a && typeof echarts !== "undefined") s.areaStyle = Object.assign({}, s.areaStyle, {opacity:1, color:new echarts.graphic.LinearGradient(0, 0, 0, 1, [{offset:0, color:a}, {offset:1, color:z}])}); } }
+    s.emphasis = Object.assign({}, s.emphasis, {lineStyle:{width:s.lineStyle.width}});
+  } else if(s.type === "bar"){
+    if(s.barMaxWidth == null) s.barMaxWidth = 26;
+    if(!s.stack) s.itemStyle = Object.assign({borderRadius:3}, s.itemStyle);
+    if(s.label) s.label = Object.assign({}, s.label, {fontFamily:V3_FACE, fontSize:11.5});
+  } else if(s.type === "heatmap"){
+    s.itemStyle = Object.assign({}, s.itemStyle, {borderColor:T.surface, borderWidth:2, borderRadius:4});
+    s.emphasis = Object.assign({}, s.emphasis, {itemStyle:{borderColor:T.ink3, borderWidth:1, shadowBlur:0}});
+    if(s.label) s.label = Object.assign({}, s.label, {fontFamily:V3_FACE});
+  } else if(s.type === "treemap"){
+    s.itemStyle = Object.assign({}, s.itemStyle, {borderColor:T.surface, borderWidth:2, gapWidth:3});
+    if(Array.isArray(s.levels)) s.levels = s.levels.map(l => Object.assign({}, l, {itemStyle:Object.assign({}, l.itemStyle, {borderColor:T.surface})}));
+    if(s.label) s.label = Object.assign({}, s.label, {fontFamily:V3_FACE, fontSize:12});
+    // A parent's strip takes its words from the series' own label formatter unless it has one. The allocation map's
+    // own block names its sectors since 2026-12-29 (scripts/site/index.html); this default covers any other
+    // grouped map that forgets. The name is the node's own name: nothing is computed here.
+    if(s.upperLabel) s.upperLabel = Object.assign({formatter:"{b}"}, s.upperLabel, {fontFamily:V3_FACE, color:T.ink3, fontSize:11.5, height:24});
+  } else if(s.type === "scatter"){
+    s.itemStyle = Object.assign({opacity:.82, borderColor:T.surface, borderWidth:1}, s.itemStyle);
+  } else if(s.type === "radar"){
+    s.lineStyle = Object.assign({width:2}, s.lineStyle); if(s.symbol == null) s.symbolSize = 5;
+  }
+  return s; }
+
+function v3Chart(o, dom){ if(!o || typeof o !== "object") return o; const T = v3T();
+  try{
+    v3Whole(o, dom);
+    o.textStyle = Object.assign({}, o.textStyle, {fontFamily:V3_FACE});
+    if(o.color == null && o.series) o.color = T.series;
+    if(o.xAxis) o.xAxis = v3Each(o.xAxis, v3Axis);
+    if(o.yAxis) o.yAxis = v3Each(o.yAxis, v3Axis);
+    if(o.series) o.series = v3Each(o.series, v3Series);
+    if(o.radar) o.radar = v3Each(o.radar, r => Object.assign({}, r, {axisName:Object.assign({}, r.axisName, {color:T.ink2, fontSize:12, fontFamily:V3_FACE}),
+      splitLine:{lineStyle:{color:T.grid}}, axisLine:{lineStyle:{color:T.grid}}, splitArea:{show:false}}));
+    if(o.tooltip && typeof o.tooltip === "object"){ const ap = o.tooltip.axisPointer || {};
+      Object.assign(o.tooltip, {backgroundColor:T.glass, borderWidth:0, padding:[10, 12], textStyle:Object.assign({}, o.tooltip.textStyle, {color:T.ink, fontSize:12, fontFamily:V3_FACE}),
+        extraCssText:`border-radius:14px;box-shadow:${T.shadow};-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);font-variant-numeric:tabular-nums;`,
+        axisPointer:Object.assign({}, ap, {lineStyle:Object.assign({}, ap.lineStyle, {color:T.rule2, width:1, type:"solid"}), shadowStyle:{color:T.hover, opacity:.7}})}); }
+    if(o.legend && typeof o.legend === "object" && !o.__v3whole)
+      o.legend = v3Each(o.legend, l => Object.assign({itemGap:18}, l, {itemStyle:Object.assign({}, l.itemStyle, {borderWidth:0}), textStyle:Object.assign({}, l.textStyle, {color:T.ink2, fontSize:12, fontFamily:V3_FACE}), inactiveColor:T.rule2}));
+    o.grid = v3KeyRoom(o);
+    if(o.visualMap) o.visualMap = v3Each(o.visualMap, v => Object.assign({}, v, {textStyle:Object.assign({}, v.textStyle, {color:T.ink3, fontFamily:V3_FACE})}));
+    if(V3.rm) o.animation = false; else if(o.animation !== false){ o.animationDuration = 420; o.animationEasing = "cubicOut"; o.animationDurationUpdate = 220; }
+    delete o.__v3whole;
+  }catch(e){ console.error("v3Chart: the chart is drawn as the page wrote it", e); }
+  return o; }
+
+/* A key anchored to the foot of a chart that has an axis there needs room under the plot, or it is drawn across the
+   axis labels (the models' line drew "Balanced / Focused" over its own months). Returns the grid to use: the page's
+   own, or a copy with the bottom opened to 56. Nothing else about the chart is read or changed. */
+function v3KeyRoom(o){
+  const g = o && o.grid;
+  if(!g || Array.isArray(g) || !o.xAxis || !o.legend) return g;
+  if(typeof g.bottom !== "number" || g.bottom >= 56) return g;
+  const foot = [].concat(o.legend).some(l => l && l.show !== false && l.top == null && typeof l.bottom === "number" && l.bottom <= 8);
+  return foot ? Object.assign({}, g, {bottom:56}) : g;
+}
+
+/* every ECharts instance, however it was made, sets its options through the one theme */
+if(typeof echarts !== "undefined" && !echarts.__v3){ const init = echarts.init; echarts.__v3 = true;
+  echarts.init = function(){ const dom = arguments[0], ch = init.apply(echarts, arguments); if(ch && typeof ch.setOption === "function"){ const set = ch.setOption.bind(ch);
+    ch.setOption = function(o){ const rest = Array.prototype.slice.call(arguments, 1); return set.apply(null, [v3Chart(o, dom)].concat(rest)); }; } return ch; }; }
+
+/* the price chart: the same face and rules. build_v3.py renames the page's own theme function to _lwcThemeLegacy. */
+const _lwcTheme = () => { const t = _lwcThemeLegacy(), T = v3T();
+  t.layout = Object.assign({}, t.layout, {fontFamily:V3_FACE, fontSize:11.5, textColor:T.ink3});
+  t.grid = {vertLines:{visible:false}, horzLines:{color:T.grid}};
+  t.rightPriceScale = Object.assign({}, t.rightPriceScale, {borderVisible:false});
+  t.timeScale = Object.assign({}, t.timeScale, {borderVisible:false});
+  t.crosshair = Object.assign({}, t.crosshair, {vertLine:{color:T.rule2, width:1, style:0, labelBackgroundColor:T.ink2}, horzLine:{color:T.rule2, width:1, style:0, labelBackgroundColor:T.ink2}});
+  return t; };
+
+/* ── the returns line (Home): a faded fill under the book, a value at the end of each line ──────── */
+function v3Line(host, {dates, series, height=260, area=false}){
+  if(!host || !host.clientWidth) return;
+  const W = Math.max(420, host.clientWidth), Hh = height + 20, m = {l:46, r:66, t:14, b:26}, n = dates.length, uid = "z" + (V3.n = (V3.n || 0) + 1);
+  const all = series.flatMap(s => s.values), lo = Math.min(...all, 0), hi = Math.max(...all, 0), pad = (hi - lo) * .1 || .01, y0 = lo - pad, y1 = hi + pad;
+  const x = i => m.l + (W - m.l - m.r) * (n < 2 ? 0 : i / (n - 1)), y = v => m.t + (Hh - m.t - m.b) * (1 - (v - y0) / (y1 - y0));
+  const raw = (y1 - y0) / 4, pw = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / pw, step = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * pw;
+  const axis = v => (Math.round(v * 100) < 0 ? V2_MINUS : "") + Math.abs(Math.round(v * 100)) + "%";
+  let grid = ""; for(let v = Math.ceil(y0 / step) * step; v <= y1; v += step)
+    grid += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${Math.abs(v) < 1e-9 ? "var(--rule2)" : "var(--grid-line)"}"/><text x="${m.l - 10}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${axis(v)}</text>`;
+  let ticks = "", lastM = "", k = 0; const every = n > 200 ? 2 : 1;
+  if(n <= 30) ticks = dates.map((d, i) => i % Math.ceil(n / 6) === 0 && i > 0 ? `<text x="${x(i).toFixed(1)}" y="${Hh - 6}" text-anchor="middle">${v2Day(d)}</text>` : "").join("");
+  else dates.forEach((d, i) => { const mo = d.slice(0, 7); if(mo !== lastM){ lastM = mo; if(i > 0 && k++ % every === 0 && x(i) < W - m.r - 20)
+    ticks += `<text x="${x(i).toFixed(1)}" y="${Hh - 6}" text-anchor="middle">${V3_MON[+d.slice(5, 7) - 1]}${d.slice(5, 7) === "01" ? " ’" + d.slice(2, 4) : ""}</text>`; } });
+  const path = s => s.values.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join("");
+  const body = series.map((s, si) => (area && si === 0 ? `<path d="${path(s)}L${x(n - 1).toFixed(1)} ${y(0).toFixed(1)}L${x(0).toFixed(1)} ${y(0).toFixed(1)}Z" fill="url(#${uid})"/>` : "") +
+    `<path d="${path(s)}" fill="none" stroke="${s.color}" stroke-width="${s.thin ? 1.5 : 2.25}" stroke-linejoin="round" stroke-linecap="round"/>`).reverse().join("");
+  /* the value at the end of each line. Two that would overlap are moved apart by the same amount, and say the same figures. */
+  const ends = series.map(s => ({s, v:s.values[n - 1], py:y(s.values[n - 1])})).sort((a, b) => a.py - b.py);
+  for(let i = 1; i < ends.length; i++) if(ends[i].py - ends[i - 1].py < 16){ const mid = (ends[i].py + ends[i - 1].py) / 2; ends[i - 1].py = mid - 8; ends[i].py = mid + 8; }
+  const endMarks = ends.map(e => `<circle cx="${x(n - 1).toFixed(1)}" cy="${y(e.v).toFixed(1)}" r="3.5" fill="${e.s.color}" stroke="var(--surface)" stroke-width="2"/>` +
+    `<text class="z-end" x="${(x(n - 1) + 10).toFixed(1)}" y="${(e.py + 4).toFixed(1)}">${v2Pct(e.v)}</text>`).join("");
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(series.map(s => s.name + " " + v2Pct(s.values[n - 1])).join(", "))}">
+    <defs><linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${series[0].color}" stop-opacity="var(--plot-fade)"/><stop offset="1" stop-color="${series[0].color}" stop-opacity="0"/></linearGradient></defs>
+    ${grid}${ticks}${body}${endMarks}
+    <line class="v-xh" y1="${m.t}" y2="${Hh - m.b}" stroke="var(--rule2)" opacity="0"/>${series.map(s => `<circle class="v-pt" r="4.5" fill="${s.color}" stroke="var(--surface)" stroke-width="2" opacity="0"/>`).join("")}
+    <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${Hh - m.t - m.b}" fill="transparent"/></svg><div class="v-tip"></div>`;
+  const svg = host.querySelector("svg"), tip = host.querySelector(".v-tip"), xh = host.querySelector(".v-xh"), dots = [...host.querySelectorAll(".v-pt")];
+  svg.addEventListener("mousemove", e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - m.l) / (W - m.l - m.r) * (n - 1))));
+    xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("opacity", 1);
+    series.forEach((s, j) => { dots[j].setAttribute("cx", x(i)); dots[j].setAttribute("cy", y(s.values[i])); dots[j].setAttribute("opacity", 1); });
+    tip.innerHTML = `<div class="v-dim" style="margin-bottom:4px">${v2DayLong(dates[i])}</div>` + series.map(s =>
+        `<div class="v-r"><span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color};margin-right:6px"></i>${esc(s.name)}</span><b>${v2Pct(s.values[i])}</b></div>`).join("") +
+      (series.length === 2 ? `<div class="v-r" style="margin-top:4px;padding-top:4px;border-top:1px solid var(--glass-line)"><span class="v-dim">Difference</span><b>${v2Pts(series[0].values[i] - series[1].values[i])}</b></div>` : "");
+    const left = x(i) * r.width / W; tip.style.left = (left > r.width - 220 ? left - 196 : left + 14) + "px"; tip.style.top = "10px"; tip.style.opacity = 1; });
+  svg.addEventListener("mouseleave", () => { tip.style.opacity = 0; xh.setAttribute("opacity", 0); dots.forEach(p => p.setAttribute("opacity", 0)); });
+}
+v2Line = v3Line;
+
+/* ── HOME, RECOMPOSED ─────────────────────────────────────────────────────────────────────────────
+   The same pieces v2Home lays out (the returns chart and table, today's movers, the day's notes, the book
+   against the model, the docket, the brake, Keith's note), in a different order and shape:
+     left   what happened: the chart with its period's figures, movers as helping | hurting, the day's notes,
+            then where the book stands against the model
+     right  what needs a ruling: the docket, then the brake
+     below  Keith's note across the full width, so its four parts sit in one row
+   Every card is drawn by the page's own function (distanceCard, exposureCard, memoDigest, v2DocketHTML,
+   v2ReturnsTable); the docket is mounted by v2QueueMount, so a ruling still goes through the one write path.
+   ⚠ The movers' contribution is the same sum v2Home makes (a holding's share of capital times its move today).
+   It is written twice only while this is a draft: if the draft is adopted, this function replaces v2Home. */
+async function v3Home(el){
+  await loadDecisions();
+  const T = v2Today(), H = (D.holdings || []);
+  v2HomeLead();
+  const mv = H.filter(h => h.day != null && h.weight != null).map(h => ({tk:h.tk, day:h.day, c:(h.value / (T.capital || 1)) * h.day})).sort((a, b) => b.c - a.c);
+  const mx = Math.max(...mv.map(m => Math.abs(m.c)), 1e-9);
+  const up = mv.filter(m => m.c > 0), dn = mv.filter(m => m.c < 0).reverse();
+  const mrow = m => `<a class="z-mv" href="#holdings/${encodeURIComponent(m.tk)}" title="Open ${esc(m.tk)}"><b>${esc(m.tk)}</b>
+    <span class="z-bar"><i style="width:${(Math.abs(m.c) / mx * 100).toFixed(1)}%;background:var(--${m.c >= 0 ? "up" : "down"})"></i></span>
+    <span class="${v2Cls(m.day)}">${v2Pct(m.day, 2)}</span><span class="v-dim" title="Contribution to the book today">${(m.c >= 0 ? "+" : V2_MINUS) + Math.abs(m.c * 1e4).toFixed(0)} bp</span></a>`;
+  const side = (name, L, word) => `<div><div class="z-mvh"><b>${name}</b><span>${L.length} of ${mv.length} priced ${word}</span></div>${
+    L.length ? L.slice(0, 4).map(mrow).join("") : `<div class="z-mvnone">None today.</div>`}</div>`;
+  el.innerHTML = `<div class="v-cols z-home">
+    <div class="v-stack">
+      <section class="v-panel"><div class="v-ph"><h2>Performance against the S&P 500</h2><div class="v-seg" id="vHomeSeg" role="group" aria-label="Period">${
+          [["mtd","MTD"],["qtd","QTD"],["ytd","YTD"],["1y","1Y"],["all","All"]].map(([k, l]) => `<button type="button" data-p="${k}" aria-pressed="${k === V2.homeP}">${l}</button>`).join("")}</div></div>
+        <div class="v-pb"><div class="z-figs" id="vHomeLegend"></div><div class="v-chart" id="vHomeChart"></div></div>
+        ${v2ReturnsTable()}
+        <div class="v-pb z-foot"><span class="v-dim">Periods end at the last finished session. Today is live prices against the prior close${T.behind.length ? "; not yet traded today: " + esc(T.behind.join(", ")) : ""}.</span>
+          <a class="v-more" href="#performance">Attribution and analytics</a></div></section>
+      <section class="v-panel"><div class="v-ph"><h2>Moving the book today</h2><a class="v-more" href="#holdings">All holdings</a></div>
+        <div class="v-pb">${mv.length ? `<div class="z-mv2">${side("Helping", up, "up")}${side("Hurting", dn, "down")}</div>` : `<span class="v-dim">No holding has a live price yet.</span>`}</div></section>
+      <div id="zHomeDay"></div>
+      <div id="vHomeDist">${distanceCard()}</div>
+    </div>
+    <div class="v-stack">
+      <section class="v-panel v-docket" id="qbox">${v2DocketHTML()}</section>
+      <div>${exposureCard()}</div>
+    </div></div>
+    <div id="vHomeNotes" class="z-notes"></div>`;
+  v2QueueMount(el.querySelector ? el.querySelector("#qbox") : null, v2DocketHTML);
+  const nb = el.querySelector ? el.querySelector("#vHomeNotes") : null;
+  if(nb){ try{ memoDigest(nb);
+      // the day's list of notes moves up beside what happened; the card is moved whole, with the handlers memoDigest gave it
+      const list = nb.querySelector(".memoglance"), card = list && list.closest(".card"), slot = el.querySelector("#zHomeDay");
+      if(card && slot){ const old = card.parentNode; slot.appendChild(card); if(old && old !== nb && !old.childElementCount) old.remove(); }
+    }catch(e){ nb.innerHTML = gapBox("The notes could not be drawn.", e.message || String(e)); } }
+  const draw = () => { const who = V2.who, a = v2Cum(who, V2.homeP), b = v2Cum("spy", V2.homeP);
+    const s = [{name:V2_WHO_LABEL[who], color:V2_SERIES[who], values:a.values}, {name:"S&P 500", color:V2_SERIES.spy, values:b.values.slice(0, a.values.length), thin:true}];
+    const drawn = a.values.length > 1, end = x => drawn && x.values.length ? x.values[x.values.length - 1] : null, pa = end(s[0]), pb = end(s[1]);
+    const lg = v2$("vHomeLegend"); if(lg) lg.innerHTML = s.map(x => `<span><i style="background:${x.color}"></i>${esc(x.name)}<b>${v2Pct(end(x))}</b></span>`).join("") +
+      (pa != null && pb != null ? `<span class="z-gap">${pa >= pb ? "Ahead by" : "Behind by"}<b class="${v2Cls(pa - pb)}">${Math.abs((pa - pb) * 100).toFixed(1)} pts</b></span>` : "");
+    if(drawn) v2Line(v2$("vHomeChart"), {dates:a.dates, series:s, height:270, area:true});
+    else { const c = v2$("vHomeChart"); if(c) c.innerHTML = `<div class="gap">No stored return in this period yet.</div>`; } };
+  V2.homeDraw = draw; draw();
+  const seg = v2$("vHomeSeg"); if(seg) seg.onclick = e => { const b = e.target.closest("button"); if(!b) return; V2.homeP = b.dataset.p;
+    [...seg.children].forEach(c => c.setAttribute("aria-pressed", c === b)); draw(); };
+  v2Nav();
+}
+V2_ROUTES.home.src = el => v3Home(el);
+
+/* ── two things in the rail's foot: which rail, and, on a local preview only, a line that says it is one ── */
+(function(){ const row = document.querySelector(".v-footrow"), foot = document.querySelector(".v-foot"); if(!row || !foot) return;
+  const cur = () => document.documentElement.dataset.rail === "oxblood" ? "oxblood" : "glass";
+  const b = document.createElement("button"); b.type = "button"; b.id = "zrail";
+  const say = () => { b.textContent = cur() === "glass" ? "Oxblood rail" : "Glass rail"; }; say();
+  b.addEventListener("click", () => { const nx = cur() === "glass" ? "oxblood" : "glass"; document.documentElement.dataset.rail = nx; try{ localStorage.setItem("v3rail", nx); }catch(e){} say(); });
+  row.appendChild(b);
+  if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;      // the site itself says nothing here
+  const d = document.createElement("div"); d.className = "z-draft"; d.innerHTML = "<b>Local preview</b> not the live site"; foot.insertBefore(d, row); })();
 </script>
 </body>
 </html>
