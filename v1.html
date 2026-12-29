@@ -624,7 +624,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-29 20:26 · 12dd96b</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-29 20:43 · 08beb3e</div>
   </div>
 </section>
 
@@ -662,7 +662,7 @@ details.drfold>.drfb>.sec:first-child{margin-top:8px}
               title="All tabs">☰ <span class="mlabel">Menu</span></button>
       <div class="menupanel" id="menupanel" role="menu" hidden></div>
     </div>
-    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-29 20:26 · 12dd96b</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
+    <span class="caps buildstamp" style="font-size:var(--fs-xs);opacity:.5;margin-right:10px" title="page build">2026-12-29 20:43 · 08beb3e</span><span id="pipestate" style="margin-right:10px"></span><button class="lock" id="lock" title="Sign out">Sign out</button>
   </div></header>
   <main id="view"></main>
 </div>
@@ -6411,7 +6411,11 @@ async function performanceAll(el){
   if(X){
     const box = document.createElement("div"); el.appendChild(box);
     box.innerHTML = sectionHead("Against the benchmarks", `<span class="muted">prices live · as of ${X.HA.as_of||"—"}</span>`) +
-      `<div class="grid g2">${anSkillCard(X)}${anMoversCard(X)}</div>
+      // The benchmark table has ten columns. It shared a row with today's movers until 2026-12-29, and in half a
+      // row its last columns (tracking error, information ratio) were cut off: 631px of table in 616px at 1600 wide
+      // and in 456px at 1280 on the live design, 778px in 568px on the previous one. It gets the row to itself.
+      `${anSkillCard(X)}
+       <div style="margin-top:16px">${anMoversCard(X)}</div>
        <div style="margin-top:16px">${anIncomeCard(X)}</div>`;
     anDrawSkill(X);
   }
