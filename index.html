@@ -195,6 +195,17 @@ main{max-width:1320px;margin:0 auto;padding:26px 24px 80px}
 .g-2-1{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .g-1-2{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 @media(max-width:980px){.g2,.g3,.g-2-1,.g-1-2{grid-template-columns:1fr}}
+/* A row of two cards, one holding a table: side by side while the table fits its card, one under the other when
+   it does not. --fit is the width the narrower card needs. It reads the row's own width, not the window's, so it
+   holds on both designs (the redesigned page gives a rail's width away). Side by side the widths are what .g2 and
+   .g-2-1 give. 2026-12-29: at 1280 wide the trade log's rationale and the volatility table's last column were cut. */
+.grid.fitrow{display:flex;flex-wrap:wrap}
+.grid.fitrow>*{min-width:0;flex:1 1 var(--fit,360px)}
+.grid.fitrow.g-2-1>:first-child{flex:2 1 calc(2*var(--fit,360px))}
+/* What each such row needs on this design (measured, 2026-12-29); the redesigned page states its own in v2.css. */
+.fit-log{--fit:395px} .fit-vol{--fit:540px}
+/* A table of short figures under long column heads: the heads may take two lines so the figures keep their card. */
+.thwrap .tbl th{white-space:normal;vertical-align:bottom}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);min-width:0}
 .card h3{margin:0;font-size:var(--fs-base);font-weight:600;color:var(--text)}
 .card .sub{color:var(--dim);font-size:var(--fs-sm);margin-top:2px}
@@ -718,6 +729,9 @@ html.v2 .pagehead.v-dup{margin:10px 0 12px;justify-content:flex-end}
 html.v2 .pjump{display:none}                                       /* sub-views replace "On this page" */
 
 html.v2 .grid{gap:20px}
+/* The two rows that stack when their table does not fit (.fitrow, in the page's own stylesheet): what the narrower
+   card needs here, where table heads are not letter-spaced. Measured 2026-12-29. */
+html.v2 .fit-log{--fit:362px} html.v2 .fit-vol{--fit:452px}
 html.v2 .card{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r-md);padding:16px 16px 14px;backdrop-filter:none;-webkit-backdrop-filter:none}
 html.v2 .card h3{font-size:var(--fs-base);font-weight:600}
 html.v2 .card .sub{color:var(--ink3)}
@@ -1017,7 +1031,7 @@ html.v2[data-theme="light"]{--q1:#1b77aa}
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-29 20:43 · 08beb3e</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-29 21:18 · c886bf4</div>
   </div>
 </section>
 
@@ -1030,7 +1044,7 @@ html.v2[data-theme="light"]{--q1:#1b77aa}
     <div class="v-foot">
       <div id="pipestate"></div>
       <div id="asof"></div>
-      <div class="v-stamp" title="page build">2026-12-29 20:43 · 08beb3e</div>
+      <div class="v-stamp" title="page build">2026-12-29 21:18 · c886bf4</div>
       <div class="v-footrow"><button type="button" id="vtheme">Dark theme</button><button type="button" id="lock" title="Sign out">Sign out</button></div>
       <a class="v-prev" href="v1.html" title="The site as it was before 2026-12-21, kept as a fallback">Previous design</a>
     </div>
@@ -6549,10 +6563,10 @@ function anVolCard(X){
   const V = X.B.vol || {};
   const hasSample = X.vols.some(v => v.sample_vol != null), unid = X.vols.filter(v => /n\/a/.test(volLongRun(v))).map(v => v.tk);
   return card("Volatility regimes", `book: <b style="color:${VOL_C[V.regime]||C.muted}">${V.regime||"—"}</b> · conditional vol ${pct(V.cond_vol,1,false)} vs long-run ${volLongRun(V,1)} · GARCH(1,1)`,
-    `<div class="chart" id="anVol"></div>` + tbl(["Holding","Regime","Cond. vol","Long-run"].concat(hasSample ? ["2y sample"] : [], ["20d realized","Pctile"]),
+    `<div class="chart" id="anVol"></div><div class="thwrap">` + tbl(["Holding","Regime","Cond. vol","Long-run"].concat(hasSample ? ["2y sample"] : [], ["20d realized","Pctile"]),
       X.vols.sort((a,b)=>b.vol_percentile-a.vol_percentile).map(v =>
         [`<b>${v.tk}</b>`, `<span style="color:${VOL_C[v.regime]}">${v.regime}</span>`, pct(v.cond_vol,0,false), volLongRun(v)]
-          .concat(hasSample ? [pct(v.sample_vol,0,false)] : [], [pct(v.realized_20d,0,false), pct(v.vol_percentile,0,false)]))) +
+          .concat(hasSample ? [pct(v.sample_vol,0,false)] : [], [pct(v.realized_20d,0,false), pct(v.vol_percentile,0,false)]))) + `</div>` +
     (unid.length ? `<div class="note" style="margin-top:8px">Long-run is n/a for ${esc(unid.join(", "))}: shocks to ${unid.length > 1 ? "their" : "its"} volatility barely decay, so the fit has no stable level to report. Read the 2-year sample column for ${unid.length > 1 ? "them" : "it"}.</div>` : ""));
 }
 const anGeoCard = () => card("Geography", "by headquarters country · a concentration read", `<div class="chart" id="anGeo"></div>`);
@@ -6835,7 +6849,7 @@ async function riskAll(el){
   if(X){
     const box = document.createElement("div"); el.appendChild(box);
     box.innerHTML = sectionHead("Volatility, geography & duration") +
-      `<div class="grid g2">${anVolCard(X)}${anGeoCard()}</div>
+      `<div class="grid g2 fitrow fit-vol">${anVolCard(X)}${anGeoCard()}</div>
        <div style="margin-top:16px">${vdurCard()}</div>`;
     anDrawVol(X); anDrawGeo(X);
   }
@@ -11418,7 +11432,7 @@ function historyView(el){
   names.sort((a,b)=> (lastW[b]||"").localeCompare(lastW[a]||"") || a.localeCompare(b));
   el.innerHTML = `<div class="sub" style="margin:-8px 0 14px">${dates.length} allocation snapshots · ${plural(names.length,"name")} ever held</div>` +
   `${card("Holdings through time", "each cell = weight at that allocation snapshot", `<div class="scroll"><div class="chart" id="hHeat" style="height:${Math.max(420,names.length*17+80)}px;min-width:${Math.max(700,dates.length*44+140)}px"></div></div>`)}
-  <div class="grid g-2-1" style="margin-top:16px">
+  <div class="grid g-2-1 fitrow fit-log" style="margin-top:16px">
     ${card("Trade log", "most recent 60", `<div class="scroll" style="max-height:560px;overflow-y:auto"><table class="t" id="hT"></table></div>`)}
     ${card("Turnover by snapshot", "names added / removed vs the prior snapshot", `<div class="chart" id="hTurn" style="height:360px"></div>`)}
   </div>`;
