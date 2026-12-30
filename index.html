@@ -1398,6 +1398,98 @@ html.v3 .fit-log{--fit:400px}
   html.v3 main#view .grid:has(> .card > #anVol),html.v3 main#view .grid:has(> .card > #rkRc){display:grid;grid-template-columns:minmax(0,1fr)}
 }
 
+/* THE OTHER ELEVEN PAGES (2026-12-30): Hedge, Buy list, Watchlist, Universe, Theses, Technicals, Markets,
+   Positioning, Notes, Evidence, Method. Forty-six views were measured and looked at, and seven things are laid out
+   again; a view that is one table that fits its card (Hedge, Buy list, Watchlist, Universe › Names, Theses › Watch
+   and Drafts, Technicals) is left as the page writes it. Nothing is hidden, renamed or recoloured here.
+   ⚠ Two views have no id of their own to hang a rule on (the thesis list, the method page). Their rules hang off
+   the rail's own mark for the page that is open: a.v-item[href="#page"][aria-current], set by v2Nav(). */
+
+/* A NOTE'S LONG PARAGRAPHS (every .brief card: Notes, Positioning › Frinz's read). A section of a note is a label
+   and a paragraph, and the paragraph ran the card's whole width, about two hundred characters a line. The label
+   stands in the margin and the paragraph keeps a reading measure; Frinz's three sections are long enough to be set
+   in two columns, the morning and close notes' one short section is not. Under 1181 wide a note is as the page
+   writes it. */
+@media (min-width:1181px){
+  html.v3 main#view .card.brief > .bahead{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:var(--sp-8);align-items:start}
+  html.v3 main#view .card.brief > .bahead > .caps{padding-top:2px}
+  html.v3 main#view .card.brief > .bahead > p{margin:0;max-width:75ch}
+  html.v3 main#view #memoPos > .bahead > p{max-width:none;columns:2 320px;column-gap:var(--sp-8)}
+}
+
+/* MARKETS › BREADTH, VOLATILITY CREDIT AND RATES, MARGINS AND THIS MODEL. The page draws every indicator as a card
+   inside one outer card. On these three views the outer card's own head and summary are folded (they belong to
+   Read), so it is a box around boxes: here it gives up its surface, each group's name is a heading on the page and
+   each indicator is the card. The last row is always full: two left over share it, one left over takes it. */
+html.v3 main#view #mktSig > .card:has(> div:first-child[data-vhide]){background:none;border:0;box-shadow:none;padding:0;margin-top:0!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.v3 main#view #mktSig > .card:has(> div:first-child[data-vhide]) > h4{margin:var(--sp-6) 0 var(--sp-3)!important;font-size:var(--fs-lg);font-weight:600}
+html.v3 main#view #mktSig > .card > div > .card{padding:var(--sp-4) var(--sp-5)!important}
+html.v3 main#view #mktSig > .card > div:has(> .card){gap:var(--sp-5)!important}
+@media (min-width:1181px){
+  html.v3 main#view #mktSig > .card > div:has(> .card){grid-template-columns:repeat(6,minmax(0,1fr))!important}
+  html.v3 main#view #mktSig > .card > div > .card{grid-column:span 3}
+  html.v3 main#view #mktSig > .card > div > .card:nth-child(odd):last-child{grid-column:1 / -1}
+}
+@media (min-width:1441px){
+  html.v3 main#view #mktSig > .card > div > .card{grid-column:span 2}
+  html.v3 main#view #mktSig > .card > div > .card:nth-child(3n+1):nth-last-child(2),html.v3 main#view #mktSig > .card > div > .card:nth-child(3n+2):last-child,html.v3 main#view #mktSig > .card > div:has(> .card:nth-child(4):last-child) > .card{grid-column:span 3}
+  html.v3 main#view #mktSig > .card > div > .card:nth-child(3n+1):last-child{grid-column:1 / -1}
+}
+
+/* UNIVERSE › QUAD MAP. The page pairs the list of top alignment scores with the sector chart and leaves the
+   industry chart alone in half a row. Here the two charts that answer the same question (the quad by sector, by
+   industry) stand side by side at one height, and the list runs under them in two columns, read down then across.
+   `order` only: the three cards are still written list, sector, industry. */
+@media (min-width:1181px){
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #uSec){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--sp-6)}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #uSec) > *{grid-column:1 / -1}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #uSec) > .grid:not([data-vhide]){display:contents}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #uSec) > .grid > .card{margin-top:var(--sp-6)}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #uSec) > .grid > .card:has(> #uSec){grid-column:1;order:1;display:flex;flex-direction:column}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #uSec) > .grid > .card:has(> #uInd){grid-column:2;order:1}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #uSec) > .grid > .card:has(> #uTop){grid-column:1 / -1;order:2}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #uSec) > .grid ~ .note{order:3}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #uSec) #uSec{flex:1 1 auto;min-height:380px}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #uSec) #uTop{display:block;columns:2;column-gap:var(--sp-10)}
+  html.v3 main#view div:has(> .grid:not([data-vhide]) > .card > #uSec) #uTop > *{break-inside:avoid}
+}
+
+/* THESES › EACH THESIS. The list of names is a four-column table in a third of the row: it was wider than its
+   card, and the one-line summary of each thesis had a column six words wide. Each name is now two lines: the
+   ticker, what the monitor says and the thesis's state on the first, the summary across the second. */
+html.v3:has(a.v-item[href="#theses"][aria-current]) main#view .grid.g-1-2 > .card:first-child .tbl,html.v3:has(a.v-item[href="#theses"][aria-current]) main#view .grid.g-1-2 > .card:first-child .tbl tbody{display:block}
+html.v3:has(a.v-item[href="#theses"][aria-current]) main#view .grid.g-1-2 > .card:first-child .tbl tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--sp-1) var(--sp-3);align-items:center;padding:var(--sp-2);border-bottom:1px solid var(--rule)}
+html.v3:has(a.v-item[href="#theses"][aria-current]) main#view .grid.g-1-2 > .card:first-child .tbl td{padding:0;border:0}
+html.v3:has(a.v-item[href="#theses"][aria-current]) main#view .grid.g-1-2 > .card:first-child .tbl td:nth-child(1){grid-area:1 / 1}
+html.v3:has(a.v-item[href="#theses"][aria-current]) main#view .grid.g-1-2 > .card:first-child .tbl td:nth-child(4){grid-area:1 / 2}
+html.v3:has(a.v-item[href="#theses"][aria-current]) main#view .grid.g-1-2 > .card:first-child .tbl td:nth-child(3){grid-area:1 / 3}
+html.v3:has(a.v-item[href="#theses"][aria-current]) main#view .grid.g-1-2 > .card:first-child .tbl td:nth-child(2){grid-area:2 / 1 / 3 / -1;font-size:var(--fs-sm);line-height:1.5}
+
+/* POSITIONING, every table on the board. A column's heading was held on one line, so a heading of six words made
+   a column six words wide: the index table and the holdings table were half as wide again as their card. The
+   headings wrap; no cell does, and a table of eight columns or more (the indexes, the holdings' options) gets
+   narrower cells. */
+html.v3 main#view #posboard > .table-wrap th{white-space:normal;vertical-align:bottom}
+html.v3 main#view #posboard > .table-wrap td{white-space:nowrap}
+html.v3 main#view #posboard > .table-wrap .tbl:has(th:nth-child(8)) th:not(:first-child),html.v3 main#view #posboard > .table-wrap .tbl:has(th:nth-child(8)) td:not(:first-child){padding-left:var(--sp-2)}
+html.v3 main#view #posboard > .table-wrap .tbl:has(th:nth-child(8)) th:not(:last-child),html.v3 main#view #posboard > .table-wrap .tbl:has(th:nth-child(8)) td:not(:last-child){padding-right:var(--sp-2)}
+
+/* EVIDENCE › PAPER STRATEGIES. The table beside the chart gets the width its columns need and the chart the rest;
+   where that would leave the chart too little, the table goes under it. */
+@media (min-width:1441px){ html.v3 main#view .grid:has(> #paperChart){grid-template-columns:minmax(0,1fr) max-content} }
+@media (max-width:1440px){ html.v3 main#view .grid:has(> #paperChart){grid-template-columns:minmax(0,1fr)} }
+/* EVIDENCE › BACKTESTS. How each replay differs from its paper book: four paragraphs, set in two columns. */
+html.v3 main#view .card:has(> #btChart) > ul.list{display:block;columns:2 420px;column-gap:var(--sp-10)}
+html.v3 main#view .card:has(> #btChart) > ul.list > li{break-inside:avoid}
+
+/* METHOD. Thirteen cards of prose, each the full width of the page. Set in two columns, read down the first and
+   then the second (the sections are numbered), so a line is about ninety characters and the page half as long. */
+@media (min-width:1181px){
+  html.v3:has(a.v-item[href="#method"][aria-current]) main#view > div{columns:2;column-gap:var(--sp-6)}
+  html.v3:has(a.v-item[href="#method"][aria-current]) main#view > div > .pagehead,html.v3:has(a.v-item[href="#method"][aria-current]) main#view > div > .note{column-span:all}
+  html.v3:has(a.v-item[href="#method"][aria-current]) main#view > div > .card{break-inside:avoid;margin:0 0 var(--sp-6)!important}
+}
+
 /* ── 3 · chrome: the layer that floats ──────────────────────────────────────────────────────── */
 /* ONE MATERIAL. Glass is used where something floats over content that moves under it, and nowhere else. */
 html.v3 .v-rail,html.v3 .v-band,html.v3 .lwcmenu,html.v3 .bellpanel,html.v3 .menupanel,html.v3 dialog.v-pal,html.v3 .v-tip,html.v3 .z-tip{
@@ -1523,7 +1615,7 @@ html.v3[data-theme=light] .gate-hero img{object-fit:none;object-position:-9999px
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-30 14:00 · b346b16</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-30 14:33 · df66040</div>
   </div>
 </section>
 
@@ -1536,7 +1628,7 @@ html.v3[data-theme=light] .gate-hero img{object-fit:none;object-position:-9999px
     <div class="v-foot">
       <div id="pipestate"></div>
       <div id="asof"></div>
-      <div class="v-stamp" title="page build">2026-12-30 14:00 · b346b16</div>
+      <div class="v-stamp" title="page build">2026-12-30 14:33 · df66040</div>
       <div class="v-footrow"><button type="button" id="vtheme">Dark theme</button><button type="button" id="lock" title="Sign out">Sign out</button></div>
       
     </div>
