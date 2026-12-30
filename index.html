@@ -1549,6 +1549,46 @@ html.v3 main#view .tbl:has(> #sigRows) tr > :nth-child(17){grid-area:1 / 10 / 3}
   html.v3 main#view .tbl:has(> #sigRows) tr > :nth-child(17){grid-area:1 / 12 / 3}
 }
 
+/* THE TABLES STILL WIDER THAN THEIR CARDS AT 1280 (2026-12-30, the day's third change). Six tables, and none needed
+   a column moved: each cell carried 16px on both sides (32px between two columns), and headings could not wrap.
+   · Home, the returns under the chart: 627px in a 586px panel that does not scroll, so "Since Oct 2025" stood past
+     the panel's edge. 8px a side up to 1440px; the last heading and a model's name may take two lines.
+   · Home, the brake's table in the side column: 626px in 314. Headings wrap, 8px a side, at every width (the side
+     column is narrow at every width). The factor table above it is reached by the same rule and already fitted.
+   · Universe › Names (the monitor's twelve columns): 1054px in 924. 8px a side up to 1440px; what is saved goes to
+     the last column, which takes what is left.
+   · Theses › Each, the tables under "Financials" and "Full research record": 8px between columns up to 1560px
+     (the peers' table is 756px and its card reaches that near 1545);
+     a table of figures (`.fin`) keeps its one-line dates; the peers' headings wrap and their cells do not (a
+     date would break at its hyphen).
+   · Theses › Drafts: the first and last cell carried 24px at the card's edge inside a section that has no edge.
+   ⚠ What fits is these columns with these figures. A company reporting quarters in hundreds of billions
+   ($124.30bn, eight of them) is still 16px wider than its card at 1280 and scrolls inside it.
+   ⚠ The peers' table is told apart from the tables of sentences beside it by having eight columns. */
+html.v3 main#view .z-home .table-wrap th{white-space:normal;vertical-align:bottom}
+html.v3 main#view .z-home .table-wrap tr > *{padding-left:var(--sp-2);padding-right:var(--sp-2)}
+html.v3 main#view .z-home .table-wrap tr > :first-child{padding-left:0}
+html.v3 main#view .z-home .table-wrap tr > :last-child{padding-right:0}
+html.v3 main#view #v2review .table-wrap tr > :first-child{padding-left:var(--sp-2)}
+html.v3 main#view #v2review .table-wrap tr > :last-child{padding-right:var(--sp-2)}
+@media (max-width:1440px){
+  html.v3 main#view .z-home .v-table tr > *{padding-left:var(--sp-2);padding-right:var(--sp-2)}
+  html.v3 main#view .z-home .v-table tr > :first-child{padding-left:var(--sp-6)}
+  html.v3 main#view .z-home .v-table tr > :last-child{padding-right:var(--sp-6)}
+  html.v3 main#view .z-home .v-table th:last-child{white-space:normal;vertical-align:bottom}
+  html.v3 main#view .z-home .v-table td:first-child{white-space:normal}
+  html.v3 main#view .tbl:has(> #gridRows) tr > *{padding-left:var(--sp-2);padding-right:var(--sp-2)}
+  html.v3 main#view .tbl:has(> #gridRows) tr > :first-child{padding-left:0}
+}
+@media (max-width:1560px){
+  html.v3:has(a.v-item[href="#theses"][aria-current]) main#view details.thesis-full .table-wrap .tbl:not(.fin) th{white-space:normal;vertical-align:bottom}
+  html.v3:has(a.v-item[href="#theses"][aria-current]) main#view details.thesis-full .table-wrap tr > *{padding-left:var(--sp-2);padding-right:var(--sp-2)}
+  html.v3:has(a.v-item[href="#theses"][aria-current]) main#view details.thesis-full .table-wrap .fin tr > *{padding-left:0}
+  html.v3:has(a.v-item[href="#theses"][aria-current]) main#view details.thesis-full .table-wrap tr > :first-child{padding-left:0}
+  html.v3:has(a.v-item[href="#theses"][aria-current]) main#view details.thesis-full .table-wrap tr > :last-child{padding-right:0}
+  html.v3:has(a.v-item[href="#theses"][aria-current]) main#view details.thesis-full .table-wrap .tbl:has(th:nth-child(8)) td:not(:first-child){white-space:nowrap}
+}
+
 /* ── 3 · chrome: the layer that floats ──────────────────────────────────────────────────────── */
 /* ONE MATERIAL. Glass is used where something floats over content that moves under it, and nowhere else. */
 html.v3 .v-rail,html.v3 .v-band,html.v3 .lwcmenu,html.v3 .bellpanel,html.v3 .menupanel,html.v3 dialog.v-pal,html.v3 .v-tip,html.v3 .z-tip{
@@ -1674,7 +1714,7 @@ html.v3[data-theme=light] .gate-hero img{object-fit:none;object-position:-9999px
       <div id="err" class="err" role="status" aria-live="polite"></div>
     </form>
     <div id="gateStatus" class="gate-status" role="status" aria-live="polite">Checking your session…</div>
-    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-30 14:44 · fc39e29</div>
+    <div class="gate-foot">Integrity Wealth Partners · internal use only · build 2026-12-30 15:12 · b52c4cb</div>
   </div>
 </section>
 
@@ -1687,7 +1727,7 @@ html.v3[data-theme=light] .gate-hero img{object-fit:none;object-position:-9999px
     <div class="v-foot">
       <div id="pipestate"></div>
       <div id="asof"></div>
-      <div class="v-stamp" title="page build">2026-12-30 14:44 · fc39e29</div>
+      <div class="v-stamp" title="page build">2026-12-30 15:12 · b52c4cb</div>
       <div class="v-footrow"><button type="button" id="vtheme">Dark theme</button><button type="button" id="lock" title="Sign out">Sign out</button></div>
       
     </div>
